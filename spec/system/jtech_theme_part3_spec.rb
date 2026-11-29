@@ -1255,13 +1255,19 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
     it "puts a brand's logo before a mention of its handle" do
       Fabricate(:user, username: "claude")
       post =
-        Fabricate(:post, topic: topic, user: member, raw: "Asked @claude, @groupme and @somebody.")
+        Fabricate(
+          :post,
+          topic: topic,
+          user: member,
+          raw: "Asked @claude, @groupme, @fig and @somebody.",
+        )
       visit("#{topic.relative_url}/#{post.post_number}")
       at = "#post_#{post.post_number} .cooked"
       expect(page).to have_css("#{at} a.mention.jt-handle .jt-handle-logo[data-jt-handle='claude']")
       expect(page).to have_css(
         "#{at} span.mention.jt-handle .jt-handle-logo[data-jt-handle='groupme']",
       )
+      expect(page).to have_css("#{at} span.mention.jt-handle .jt-handle-logo[data-jt-handle='fig']")
       expect(page).to have_css("#{at} .mention:not(.jt-handle)", text: "@somebody")
       image = page.evaluate_script(<<~JS)
         getComputedStyle(document.querySelector("#{at} .jt-handle-logo")).backgroundImage

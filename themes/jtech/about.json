@@ -32,7 +32,8 @@
     "handle-zing": "assets/handles/zing.svg",
     "handle-naki": "assets/handles/naki.svg",
     "handle-cloudflare": "assets/handles/cloudflare.svg",
-    "handle-python": "assets/handles/python.svg"
+    "handle-python": "assets/handles/python.svg",
+    "handle-fig": "assets/handles/fig.svg"
   },
   "color_schemes": {
     "JTech Light": {
