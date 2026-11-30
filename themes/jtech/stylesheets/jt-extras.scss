@@ -135,6 +135,12 @@ html.desktop-view:has(.container.posts .with-timeline) {
   }
 }
 
+// With scroll anchoring off on .posts-wrapper (#312), Safari anchors to
+// content below it instead, jumping past newly loaded batches of posts (#430).
+html:has(.container.posts) {
+  overflow-anchor: none;
+}
+
 // On a computer the posts take the room beside the timeline. Core sets a
 // post's text at a fixed 690px in a column wider than that, and the timeline
 // in a column about twice its width: with the timeline at the right edge,

@@ -124,9 +124,15 @@
     // gap, so most profiles had up to 24px of blank space under the name
     > :is(
       .location-and-website:not(:has(a, svg, img)),
-      .bio:not(:has(> div > *)),
-      span:not(:has(*))
+      .bio:not(:has(> div > *))
     ) {
+      display: none;
+    }
+
+    // Kept out of the :is() above: inside it, Safari can't index the rule by
+    // tag and shifts the scroll position each time core cloaks a post inside
+    // .posts-wrapper (#309, #430)
+    > span:not(:has(*)) {
       display: none;
     }
   }
