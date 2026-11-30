@@ -482,18 +482,30 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
       sign_in(member)
       visit(topic.relative_url)
       expect(page).to have_css(".timeline-container .jt-jump__bottom")
-      gap, overflow, anchor = page.evaluate_script(<<~JS)
+      gap, overflow, anchor, root_anchor = page.evaluate_script(<<~JS)
         [
           document.querySelector(".topic-timeline").getBoundingClientRect().left -
             document.querySelector("#post_1 .topic-body").getBoundingClientRect().right,
           document.documentElement.scrollWidth - window.innerWidth,
           getComputedStyle(document.querySelector(".posts-wrapper")).overflowAnchor,
+          getComputedStyle(document.documentElement).overflowAnchor,
         ]
       JS
       expect(gap).to be_between(16, 64)
       expect(overflow).to eq(0)
       # the wrapper is a container: Safari leapt as posts were cloaked (#309)
+      # and anchored below it when new batches loaded (#430)
       expect(anchor).to eq("none")
+      expect(root_anchor).to eq("none")
+      # Safari shifts scroll on cloaked posts inside .posts-wrapper when any
+      # stylesheet puts :not(:has(*)) inside :is() (#309, #430)
+      is_block = /:is\((?<p>(?:[^()]|\(\g<p>\))*)\)/m
+      scss_files = Dir.glob(File.expand_path("../../themes/jtech/**/*.scss", __dir__))
+      offenders =
+        scss_files.select do |path|
+          File.read(path).scan(is_block).any? { |(inner)| inner.include?(":not(:has(*))") }
+        end
+      expect(offenders).to be_empty
       expect_no_theme_errors
     end
 
