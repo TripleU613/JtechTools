@@ -51,6 +51,7 @@ $jt-handle-logos: (
   "naki": $handle-naki,
   "cloudflare": $handle-cloudflare,
   "python": $handle-python,
+  "fig": $handle-fig,
 );
 
 @each $handle, $url in $jt-handle-logos {

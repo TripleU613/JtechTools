@@ -24,4 +24,5 @@ export const HANDLE_LOGOS: ReadonlySet<string> = new Set([
   "naki",
   "cloudflare",
   "python",
+  "fig",
 ]);
