@@ -4,7 +4,7 @@
     "@discourse/lint-configs": "3.9.1",
     "@glint/ember-tsc": "1.14.3",
     "@types/node": "^26.6.6",
-    "concurrently": "^10.0.6",
+    "concurrently": "^10.0.7",
     "discourse": "npm:@discourse/types@2026.10.0-a5125163",
     "esbuild": "0.28.2",
     "eslint": "10.6.0",
