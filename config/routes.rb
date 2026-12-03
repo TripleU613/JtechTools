@@ -301,3 +301,20 @@ Discourse::Application.routes.append do
   get "/discord-chat/link" => "discourse_discord_chat/link#start"
   get "/discord-chat/link/callback" => "discourse_discord_chat/link#callback"
 end
+
+# ── Member subdomains ──────────────────────────────────────────────────────
+Discourse::Application.routes.append do
+  scope "/jtech-subdomains",
+        module: "discourse_member_subdomains",
+        as: :member_subdomains,
+        defaults: {
+          format: :json,
+        } do
+    get "/" => "subdomains#index"
+    post "/" => "subdomains#create"
+    put "/:id" => "subdomains#update"
+    delete "/:id" => "subdomains#destroy"
+  end
+
+  get "/subdomains" => "discourse_member_subdomains/subdomains#page"
+end

@@ -1,0 +1,143 @@
+.member-subdomains {
+  max-width: 820px;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+}
+
+.member-subdomains__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.member-subdomains__badge {
+  padding: 0.2rem 0.6rem;
+  font-size: var(--font-down-1);
+  border: 1px solid var(--primary-low-mid);
+  border-radius: var(--d-border-radius);
+  color: var(--primary-high);
+}
+
+.member-subdomains__domains {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.member-subdomains__domain {
+  padding: 0.15rem 0.45rem;
+  background: var(--primary-very-low);
+  border-radius: var(--d-border-radius);
+}
+
+.member-subdomains__section {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius);
+  background: var(--secondary);
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: var(--font-up-1);
+  }
+}
+
+.member-subdomains__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.member-subdomains__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+
+  span {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+
+  input,
+  select {
+    margin: 0;
+  }
+}
+
+.member-subdomains__field--wide {
+  flex: 1 1 220px;
+}
+
+.member-subdomains__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.member-subdomains__item {
+  padding: 0.75rem;
+  border: 1px solid var(--primary-low);
+  border-radius: var(--d-border-radius);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.member-subdomains__fqdns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.member-subdomains__meta,
+.member-subdomains__edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.member-subdomains__type {
+  font-weight: 600;
+  font-size: var(--font-down-1);
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--primary-low-mid);
+  border-radius: var(--d-border-radius);
+}
+
+.member-subdomains__actions {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.member-subdomains__empty {
+  color: var(--primary-medium);
+  margin: 0;
+}
+
+.member-subdomains__table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.5rem;
+    text-align: start;
+    border-bottom: 1px solid var(--primary-low);
+  }
+}

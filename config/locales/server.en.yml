@@ -216,6 +216,52 @@ en:
       the member role, or a suspended member could claim it back. Uses the
       Discord login's client ID and secret.
 
+    member_subdomains_enabled: Let eligible members claim DNS-only subdomains
+      (A, AAAA, CNAME) at /subdomains, mirrored across the domains configured
+      below. Use separate domains from the forum's own domain so member sites
+      stay isolated from forum cookies and email reputation.
+
+    member_subdomains_staff_only: Restrict /subdomains and its API to staff
+      while testing. Turn off when ready to open to members.
+
+    member_subdomains_min_trust_level: Minimum trust level required for
+      non-staff members to claim and manage subdomains.
+
+    member_subdomains_max_per_user: Maximum number of subdomain names a single
+      member may own at once. Each name is mirrored across every configured
+      domain.
+
+    member_subdomains_provider: DNS provider used to create, update, and delete
+      member records. Cloudflare creates DNS-only (unproxied) records via the
+      Cloudflare API; PowerDNS talks to a self-hosted PowerDNS HTTP API for
+      unlimited records.
+
+    member_subdomains_domains: Domains to mirror member subdomains onto. For
+      Cloudflare, enter each item as domain=zone_id (e.g.
+      example.com=0123456789abcdef0123456789abcdef). For PowerDNS, enter each
+      domain name (e.g. example.com). Never use the forum's own root domain.
+
+    member_subdomains_cloudflare_api_token: Cloudflare API token scoped to
+      Zone:DNS:Edit for the configured member domains only.
+
+    member_subdomains_powerdns_url: Base URL of the PowerDNS HTTP API (e.g.
+      https://dns.example.net/api/v1/servers/localhost) when using the
+      PowerDNS provider.
+
+    member_subdomains_powerdns_api_key: X-API-Key header value for the PowerDNS
+      HTTP API.
+
+    member_subdomains_reserved_names: Subdomain labels that members cannot
+      claim (lowercase). Always include existing records like www and forums
+      plus auth/admin names.
+
+    member_subdomains_blocked_targets: Extra hostnames or domain suffixes that
+      CNAME records cannot point to. The forum's own hostname, configured
+      member domains, and private/reserved IP ranges are always blocked.
+
+    member_subdomains_revoke_on_suspend: Automatically delete a member's DNS
+      records when their account is suspended or silenced.
+
     jtech_lean_palettes: Send the colour palettes in every page with only the
       colours their previews and swatches use (primary, secondary, tertiary,
       selected, header background and header text) instead of all of them.

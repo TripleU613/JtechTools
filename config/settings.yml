@@ -1916,3 +1916,79 @@ jtech_discord_chat:
     client: false
     depends_on:
       - "discord_chat_enabled"
+
+  # ── Member subdomains ─────────────────────────────────────────────────────
+  member_subdomains_enabled:
+    default: false
+    client: true
+  member_subdomains_staff_only:
+    default: true
+    client: true
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_min_trust_level:
+    default: 1
+    min: 0
+    max: 4
+    client: true
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_max_per_user:
+    default: 1
+    min: 1
+    max: 20
+    client: true
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_provider:
+    type: enum
+    default: "cloudflare"
+    choices:
+      - cloudflare
+      - powerdns
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_domains:
+    type: list
+    list_type: simple
+    default: ""
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_cloudflare_api_token:
+    default: ""
+    secret: true
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_powerdns_url:
+    default: ""
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_powerdns_api_key:
+    default: ""
+    secret: true
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_reserved_names:
+    type: list
+    list_type: simple
+    default: "www|forums|forum|mail|smtp|imap|pop|ftp|admin|api|auth|login|logout|signup|account|accounts|support|help|staff|mod|mods|moderator|status|blog|docs|cdn|static|assets|media|img|images|ns1|ns2|dns|vpn|ssh|git|dev|staging|test|beta|alpha|app|apps|web|portal|dashboard|billing|pay|shop|store|market|chat|discord|telegram|bot|webhook|webhooks|security|abuse|postmaster|hostmaster|webmaster|root|system|discourse"
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_blocked_targets:
+    type: list
+    list_type: simple
+    default: ""
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_revoke_on_suspend:
+    default: true
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
