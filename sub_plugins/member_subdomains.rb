@@ -64,17 +64,25 @@ module ::DiscourseMemberSubdomains
   end
 
   def self.reserved_names
-    SiteSetting.member_subdomains_reserved_names.to_s.split("|").filter_map do |s|
-      clean = s.strip.downcase
-      clean unless clean.empty?
-    end
+    SiteSetting
+      .member_subdomains_reserved_names
+      .to_s
+      .split("|")
+      .filter_map do |s|
+        clean = s.strip.downcase
+        clean unless clean.empty?
+      end
   end
 
   def self.blocked_targets
-    SiteSetting.member_subdomains_blocked_targets.to_s.split("|").filter_map do |s|
-      clean = s.strip.downcase
-      clean unless clean.empty?
-    end
+    SiteSetting
+      .member_subdomains_blocked_targets
+      .to_s
+      .split("|")
+      .filter_map do |s|
+        clean = s.strip.downcase
+        clean unless clean.empty?
+      end
   end
 
   def self.provider

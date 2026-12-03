@@ -13,13 +13,14 @@ module ::DiscourseMemberSubdomains
     end
 
     def index
+      if SiteSetting.member_subdomains_staff_only && !current_user.staff?
+        raise Discourse::InvalidAccess.new("Subdomains are currently restricted to staff")
+      end
+
       domains = DiscourseMemberSubdomains.domains
       eligible = DiscourseMemberSubdomains.allowed?(current_user)
       mine =
-        Subdomain
-          .where(user_id: current_user.id)
-          .order(:label)
-          .map { |s| serialize(s, domains) }
+        Subdomain.where(user_id: current_user.id).order(:label).map { |s| serialize(s, domains) }
 
       payload = {
         configured: DiscourseMemberSubdomains.configured?,
@@ -43,6 +44,7 @@ module ::DiscourseMemberSubdomains
 
     def create
       ensure_eligible!
+      enforce_write_rate_limit!
 
       subdomain =
         Manager.create!(
@@ -64,6 +66,7 @@ module ::DiscourseMemberSubdomains
 
     def update
       ensure_eligible!
+      enforce_write_rate_limit!
       subdomain = find_manageable_subdomain!
 
       Manager.update!(
@@ -72,9 +75,7 @@ module ::DiscourseMemberSubdomains
         target: params[:target],
       )
 
-      render_json_dump(
-        subdomain: serialize(subdomain, DiscourseMemberSubdomains.domains),
-      )
+      render_json_dump(subdomain: serialize(subdomain, DiscourseMemberSubdomains.domains))
     rescue ValidationError => e
       render_json_error(e.message, status: 422)
     rescue ProviderError => e
@@ -84,6 +85,7 @@ module ::DiscourseMemberSubdomains
     def destroy
       subdomain = find_manageable_subdomain!
       ensure_eligible! unless current_user.staff?
+      enforce_write_rate_limit!
 
       Manager.destroy!(subdomain: subdomain)
       render_json_dump(success: true)
@@ -101,6 +103,11 @@ module ::DiscourseMemberSubdomains
       return if DiscourseMemberSubdomains.allowed?(current_user)
 
       raise Discourse::InvalidAccess.new("Not allowed to manage subdomains")
+    end
+
+    def enforce_write_rate_limit!
+      limit = current_user.staff? ? 30 : 10
+      RateLimiter.new(current_user, "member-subdomains-write", limit, 1.minute).performed!
     end
 
     def find_manageable_subdomain!

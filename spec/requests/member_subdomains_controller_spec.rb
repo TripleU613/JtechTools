@@ -22,12 +22,16 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
   end
 
   def stub_cf_create(zone_id, record_id)
-    stub_request(:post, "https://api.cloudflare.com/client/v4/zones/#{zone_id}/dns_records")
-      .to_return(
-        status: 200,
-        body: { success: true, result: { id: record_id } }.to_json,
-        headers: { "Content-Type" => "application/json" },
-      )
+    stub_request(
+      :post,
+      "https://api.cloudflare.com/client/v4/zones/#{zone_id}/dns_records",
+    ).to_return(
+      status: 200,
+      body: { success: true, result: { id: record_id } }.to_json,
+      headers: {
+        "Content-Type" => "application/json",
+      },
+    )
   end
 
   def stub_cf_update(zone_id, record_id)
@@ -37,7 +41,9 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
     ).to_return(
       status: 200,
       body: { success: true, result: { id: record_id } }.to_json,
-      headers: { "Content-Type" => "application/json" },
+      headers: {
+        "Content-Type" => "application/json",
+      },
     )
   end
 
@@ -48,7 +54,9 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
     ).to_return(
       status: 200,
       body: { success: true, result: { id: record_id } }.to_json,
-      headers: { "Content-Type" => "application/json" },
+      headers: {
+        "Content-Type" => "application/json",
+      },
     )
   end
 
@@ -65,12 +73,18 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
       expect(response.status).to eq(404)
     end
 
-    it "restricts claiming to staff when staff_only is true" do
+    it "restricts viewing and claiming to staff when staff_only is true" do
       SiteSetting.member_subdomains_staff_only = true
 
       sign_in(tl1_user)
+      get "/jtech-subdomains.json"
+      expect(response.status).to eq(403)
       post "/jtech-subdomains.json",
-           params: { label: "alice", record_type: "A", target: "93.184.216.34" }
+           params: {
+             label: "alice",
+             record_type: "A",
+             target: "93.184.216.34",
+           }
       expect(response.status).to eq(403)
 
       stub_cf_create("z1", "r1")
@@ -78,14 +92,22 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
       stub_cf_create("z3", "r3")
       sign_in(admin)
       post "/jtech-subdomains.json",
-           params: { label: "alice", record_type: "A", target: "93.184.216.34" }
+           params: {
+             label: "alice",
+             record_type: "A",
+             target: "93.184.216.34",
+           }
       expect(response.status).to eq(201)
     end
 
     it "blocks users below min_trust_level and allows TL1+" do
       sign_in(tl0_user)
       post "/jtech-subdomains.json",
-           params: { label: "alice", record_type: "A", target: "93.184.216.34" }
+           params: {
+             label: "alice",
+             record_type: "A",
+             target: "93.184.216.34",
+           }
       expect(response.status).to eq(403)
     end
   end
@@ -98,7 +120,11 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
 
       sign_in(tl1_user)
       post "/jtech-subdomains.json",
-           params: { label: "alice", record_type: "A", target: "93.184.216.34" }
+           params: {
+             label: "alice",
+             record_type: "A",
+             target: "93.184.216.34",
+           }
       expect(response.status).to eq(201)
       expect(c1).to have_been_requested
       expect(c2).to have_been_requested
@@ -112,13 +138,20 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
 
       # Enforces max_per_user for non-staff
       post "/jtech-subdomains.json",
-           params: { label: "alice2", record_type: "A", target: "93.184.216.34" }
+           params: {
+             label: "alice2",
+             record_type: "A",
+             target: "93.184.216.34",
+           }
       expect(response.status).to eq(422)
 
       # Another regular user cannot update or delete it
       sign_in(other_user)
       put "/jtech-subdomains/#{id}.json",
-          params: { record_type: "CNAME", target: "alice.github.io" }
+          params: {
+            record_type: "CNAME",
+            target: "alice.github.io",
+          }
       expect(response.status).to eq(403)
       delete "/jtech-subdomains/#{id}.json"
       expect(response.status).to eq(403)
@@ -129,7 +162,10 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
       u3 = stub_cf_update("z3", "r3")
       sign_in(tl1_user)
       put "/jtech-subdomains/#{id}.json",
-          params: { record_type: "CNAME", target: "alice.github.io" }
+          params: {
+            record_type: "CNAME",
+            target: "alice.github.io",
+          }
       expect(response.status).to eq(200)
       expect(u1).to have_been_requested
       expect(u2).to have_been_requested
@@ -150,17 +186,22 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
 
     it "rolls back earlier DNS records if a later domain fails" do
       stub_cf_create("z1", "r1")
-      stub_request(:post, "https://api.cloudflare.com/client/v4/zones/z2/dns_records")
-        .to_return(
-          status: 500,
-          body: { success: false, errors: [{ message: "boom" }] }.to_json,
-          headers: { "Content-Type" => "application/json" },
-        )
+      stub_request(:post, "https://api.cloudflare.com/client/v4/zones/z2/dns_records").to_return(
+        status: 500,
+        body: { success: false, errors: [{ message: "boom" }] }.to_json,
+        headers: {
+          "Content-Type" => "application/json",
+        },
+      )
       rollback = stub_cf_delete("z1", "r1")
 
       sign_in(tl1_user)
       post "/jtech-subdomains.json",
-           params: { label: "alice", record_type: "A", target: "93.184.216.34" }
+           params: {
+             label: "alice",
+             record_type: "A",
+             target: "93.184.216.34",
+           }
       expect(response.status).to eq(502)
       expect(rollback).to have_been_requested
       expect(DiscourseMemberSubdomains::Subdomain.count).to eq(0)
@@ -175,7 +216,11 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
           label: "alice",
           record_type: "A",
           target: "93.184.216.34",
-          provider_records: { "one.example" => "r1", "two.example" => "r2", "three.example" => "r3" },
+          provider_records: {
+            "one.example" => "r1",
+            "two.example" => "r2",
+            "three.example" => "r3",
+          },
         )
       tl1_user.update!(suspended_at: Time.zone.now, suspended_till: 1.week.from_now)
 

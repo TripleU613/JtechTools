@@ -73,21 +73,24 @@ RSpec.describe DiscourseMemberSubdomains::Providers::Cloudflare do
 
   it "creates unproxied DNS records via Cloudflare API" do
     stub =
-      stub_request(:post, "https://api.cloudflare.com/client/v4/zones/z1/dns_records")
-        .with(
-          headers: { "Authorization" => "Bearer cf-token" },
-          body: hash_including(
+      stub_request(:post, "https://api.cloudflare.com/client/v4/zones/z1/dns_records").with(
+        headers: {
+          "Authorization" => "Bearer cf-token",
+        },
+        body:
+          hash_including(
             "type" => "A",
             "name" => "alice.alpha.example",
             "content" => "93.184.216.34",
             "proxied" => false,
           ),
-        )
-        .to_return(
-          status: 200,
-          body: { success: true, result: { id: "rec-1" } }.to_json,
-          headers: { "Content-Type" => "application/json" },
-        )
+      ).to_return(
+        status: 200,
+        body: { success: true, result: { id: "rec-1" } }.to_json,
+        headers: {
+          "Content-Type" => "application/json",
+        },
+      )
 
     id = provider.upsert(domain, label: "alice", record_type: "A", target: "93.184.216.34")
     expect(id).to eq("rec-1")
@@ -95,8 +98,10 @@ RSpec.describe DiscourseMemberSubdomains::Providers::Cloudflare do
   end
 
   it "deletes records and tolerates 404" do
-    stub_request(:delete, "https://api.cloudflare.com/client/v4/zones/z1/dns_records/rec-1")
-      .to_return(status: 404, body: "")
+    stub_request(
+      :delete,
+      "https://api.cloudflare.com/client/v4/zones/z1/dns_records/rec-1",
+    ).to_return(status: 404, body: "")
 
     expect {
       provider.delete(domain, record_id: "rec-1", label: "alice", record_type: "A")
@@ -116,17 +121,20 @@ RSpec.describe DiscourseMemberSubdomains::Providers::Powerdns do
         :patch,
         "https://dns.example.net/api/v1/servers/localhost/zones/alpha.example.",
       ).with(
-        headers: { "X-API-Key" => "k" },
-        body: hash_including(
-          "rrsets" => [
-            hash_including(
-              "name" => "alice.alpha.example.",
-              "type" => "CNAME",
-              "changetype" => "REPLACE",
-              "records" => [{ "content" => "alice.github.io.", "disabled" => false }],
-            ),
-          ],
-        ),
+        headers: {
+          "X-API-Key" => "k",
+        },
+        body:
+          hash_including(
+            "rrsets" => [
+              hash_including(
+                "name" => "alice.alpha.example.",
+                "type" => "CNAME",
+                "changetype" => "REPLACE",
+                "records" => [{ "content" => "alice.github.io.", "disabled" => false }],
+              ),
+            ],
+          ),
       ).to_return(status: 204, body: "")
 
     id = provider.upsert(domain, label: "alice", record_type: "CNAME", target: "alice.github.io")

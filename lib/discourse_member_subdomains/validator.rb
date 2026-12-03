@@ -57,9 +57,7 @@ module ::DiscourseMemberSubdomains
               "Subdomain must be 3 to 32 lowercase letters, numbers, or hyphens, and cannot start or end with a hyphen."
       end
 
-      if label.include?("--")
-        raise ValidationError, "Subdomain cannot contain consecutive hyphens."
-      end
+      raise ValidationError, "Subdomain cannot contain consecutive hyphens." if label.include?("--")
 
       if DiscourseMemberSubdomains.reserved_names.include?(label)
         raise ValidationError, "That subdomain name is reserved."
@@ -69,7 +67,7 @@ module ::DiscourseMemberSubdomains
     end
 
     def self.validate_type!(record_type)
-      unless ALLOWED_TYPES.include?(record_type)
+      if ALLOWED_TYPES.exclude?(record_type)
         raise ValidationError, "Record type must be A, AAAA, or CNAME."
       end
 
@@ -127,7 +125,8 @@ module ::DiscourseMemberSubdomains
     def self.validate_cname!(target)
       labels = target.split(".")
       if labels.length < 2 || labels.any? { |l| !l.match?(FQDN_LABEL_REGEX) }
-        raise ValidationError, "CNAME target must be a valid domain name (for example, user.github.io)."
+        raise ValidationError,
+              "CNAME target must be a valid domain name (for example, user.github.io)."
       end
 
       if labels.last.match?(/\A\d+\z/)
@@ -135,17 +134,17 @@ module ::DiscourseMemberSubdomains
       end
 
       blocked =
-        BLOCKED_CNAME_SUFFIXES +
-          [Discourse.current_hostname.to_s.downcase] +
-          DiscourseMemberSubdomains.domains.map(&:name) +
-          DiscourseMemberSubdomains.blocked_targets
+        BLOCKED_CNAME_SUFFIXES + [Discourse.current_hostname.to_s.downcase] +
+          DiscourseMemberSubdomains.domains.map(&:name) + DiscourseMemberSubdomains.blocked_targets
 
-      blocked.reject(&:empty?).each do |suffix|
-        clean = suffix.sub(/\A\.+/, "").sub(/\.+\z/, "")
-        if target == clean || target.end_with?(".#{clean}")
-          raise ValidationError, "CNAME target #{target} is not allowed."
+      blocked
+        .reject(&:empty?)
+        .each do |suffix|
+          clean = suffix.sub(/\A\.+/, "").sub(/\.+\z/, "")
+          if target == clean || target.end_with?(".#{clean}")
+            raise ValidationError, "CNAME target #{target} is not allowed."
+          end
         end
-      end
 
       target
     end

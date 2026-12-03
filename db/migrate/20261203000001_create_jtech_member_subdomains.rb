@@ -12,6 +12,9 @@ class CreateJtechMemberSubdomains < ActiveRecord::Migration[7.1]
     end
 
     add_index :jtech_member_subdomains, :user_id
-    add_index :jtech_member_subdomains, "LOWER(label)", unique: true, name: "idx_jtech_member_subdomains_lower_label"
+    add_index :jtech_member_subdomains,
+              "LOWER(label)",
+              unique: true,
+              name: "idx_jtech_member_subdomains_lower_label"
   end
 end

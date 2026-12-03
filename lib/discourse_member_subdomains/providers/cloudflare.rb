@@ -30,16 +30,14 @@ module ::DiscourseMemberSubdomains
           comment: "Managed by Discourse member subdomains",
         }
 
+        zone_id = URI.encode_www_form_component(domain_config.zone_id)
+
         if existing_id.present?
-          data =
-            request(
-              :put,
-              "/zones/#{domain_config.zone_id}/dns_records/#{existing_id}",
-              payload,
-            )
+          rec_id = URI.encode_www_form_component(existing_id)
+          data = request(:put, "/zones/#{zone_id}/dns_records/#{rec_id}", payload)
           data.dig("result", "id") || existing_id
         else
-          data = request(:post, "/zones/#{domain_config.zone_id}/dns_records", payload)
+          data = request(:post, "/zones/#{zone_id}/dns_records", payload)
           id = data.dig("result", "id")
           raise ProviderError, "Cloudflare did not return a record ID for #{fqdn}." if id.blank?
           id
@@ -50,12 +48,9 @@ module ::DiscourseMemberSubdomains
         raise ProviderError, "Cloudflare API token is not configured." if @api_token.empty?
         return if domain_config.zone_id.blank? || record_id.blank?
 
-        request(
-          :delete,
-          "/zones/#{domain_config.zone_id}/dns_records/#{record_id}",
-          nil,
-          allow_not_found: true,
-        )
+        zone_id = URI.encode_www_form_component(domain_config.zone_id)
+        rec_id = URI.encode_www_form_component(record_id)
+        request(:delete, "/zones/#{zone_id}/dns_records/#{rec_id}", nil, allow_not_found: true)
       end
 
       private
