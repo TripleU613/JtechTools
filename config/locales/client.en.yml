@@ -625,6 +625,38 @@ en:
       sidebar_section_title: Dumbcourse
       sidebar_link_text: Dumbcourse
       sidebar_link_title: Open Dumbcourse
+    member_subdomains:
+      title: Subdomains
+      heading: Member subdomains
+      staff_only_notice: Staff-only test mode is on.
+      not_configured: No domains are configured yet.
+      ineligible: "You need trust level %{min_trust_level} to claim a subdomain."
+      limit_reached: "You have reached the limit of %{max} subdomain(s)."
+      domains_label: Mirrored on
+      claim_heading: Claim a subdomain
+      label: Subdomain
+      label_placeholder: yourname
+      record_type: Record type
+      target: Target
+      target_placeholder_a: "203.0.113.10"
+      target_placeholder_aaaa: "2001:db8::1"
+      target_placeholder_cname: "username.github.io"
+      claim: Claim
+      save: Save
+      cancel: Cancel
+      edit: Edit
+      delete: Delete
+      revoke: Revoke
+      delete_confirm: "Delete %{label} from all domains?"
+      revoke_confirm: "Revoke %{label} (owned by @%{username}) from all domains?"
+      your_subdomains: Your subdomains
+      empty: You have not claimed any subdomains yet.
+      staff_heading: All member subdomains
+      staff_empty: No member subdomains have been claimed yet.
+      owner: Owner
+      actions: Actions
+      saved: Subdomain saved.
+      deleted: Subdomain deleted.
     mod_elections:
       title: Mod elections
       sidebar:
@@ -1053,6 +1085,9 @@ en:
           languagetool_mode:
             self_hosted: Self-hosted server
             official_api: LanguageTool cloud API
+          member_subdomains_provider:
+            cloudflare: Cloudflare API
+            powerdns: PowerDNS HTTP API
         requires_confirmation_messages:
           purge_phantom_likes_now:
             prompt: This applies the Dislike settings to existing likes in
