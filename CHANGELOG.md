@@ -172,6 +172,7 @@ What changed for forums running Jtech Tools. Newest first.
 
 **Fixed**
 
+- Live plugin boot guard: prevent Discourse's bundled `live` plugin from crashing Ember at boot when `live_enabled` is on and `chat_enabled` is off (its `live-keyboard-shortcuts` initializer declares `after: ["inject-objects", "chat-keyboard-shortcuts"]`, which fails topsort when Chat isn't loaded).
 - JTech theme: scrolling down a long topic in Safari no longer bounces back near the end of loaded posts or jumps past a newly loaded batch ([#430](https://github.com/TripleU613/JtechTools/issues/430)).
 - JTech theme: a topic nobody has answered yet no longer offers Summarize for its one post, and its view count and "No replies yet" read as one quiet caption under the post instead of a ruled band.
 - JTech theme: the end of a topic. The empty topic-timer box core keeps there drew a line that stopped short of the topic map; it's gone without a timer, and the topic map at the foot sits between two full-width lines like the one under the first post. Summarize is the height of the buttons around it.
