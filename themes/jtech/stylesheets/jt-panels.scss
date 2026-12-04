@@ -35,9 +35,13 @@
   padding-top: 2.75rem;
 }
 
-// jtech-tools' REQ-PM is a btn-small; on the card it sits under Message and
-// Follow, which core sizes from 1rem, so it came out a size smaller and 8px
-// shorter. It takes their text size and padding.
+// jtech-tools' REQ-PM is a btn-small; on the card it sits beside core's
+// icon-only controls, which are square at --usercard-button-width (2.3em + 2px).
+// Match their font size and give every control button the same height.
+.user-card .usercard-controls .btn {
+  min-height: var(--usercard-button-width, 2.3em);
+}
+
 .user-card .usercard-controls .reqpm-user-button.btn {
   padding: 0.5em 0.65em;
   font-size: var(--font-0);

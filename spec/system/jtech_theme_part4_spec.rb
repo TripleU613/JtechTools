@@ -967,7 +967,7 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
   end
 
   describe "the sidebar's palette menu" do
-    let(:background) { "getComputedStyle(document.body).backgroundColor" }
+    let(:body_background) { "getComputedStyle(document.body).backgroundColor" }
 
     def scheme_id(name)
       jtech_theme.color_schemes.find_by(name: name).id
@@ -984,7 +984,9 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
       expect(page).to have_css(".jt-card")
 
       pick("Nord")
-      try_until_success { expect(page.evaluate_script(background)).to eq("rgb(236, 239, 244)") }
+      try_until_success do
+        expect(page.evaluate_script(body_background)).to eq("rgb(236, 239, 244)")
+      end
       try_until_success do
         expect(member.user_option.reload.color_scheme_id).to eq(scheme_id("Nord Light"))
       end
@@ -993,14 +995,16 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
 
       visit("/latest")
       expect(page).to have_css(".jt-card")
-      expect(page.evaluate_script(background)).to eq("rgb(236, 239, 244)")
+      expect(page.evaluate_script(body_background)).to eq("rgb(236, 239, 244)")
       find(".jt-palette-menu").click
       expect(page).to have_css(".jt-palettes__option[aria-checked='true']", exact_text: "Nord")
       shot("palette-menu")
 
       # back to black and white: saved as the theme's default
       find(".jt-palettes__option", exact_text: "JTech").click
-      try_until_success { expect(page.evaluate_script(background)).to eq("rgb(255, 255, 255)") }
+      try_until_success do
+        expect(page.evaluate_script(body_background)).to eq("rgb(255, 255, 255)")
+      end
       try_until_success { expect(member.user_option.reload.color_scheme_id).to eq(-1) }
       expect(member.user_option.dark_scheme_id).to eq(-1)
       expect_no_theme_errors
@@ -1011,10 +1015,12 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
       expect(page).to have_css(".jt-card")
 
       pick("Gruvbox")
-      try_until_success { expect(page.evaluate_script(background)).to eq("rgb(251, 241, 199)") }
+      try_until_success do
+        expect(page.evaluate_script(body_background)).to eq("rgb(251, 241, 199)")
+      end
       visit("/latest")
       expect(page).to have_css(".jt-card")
-      expect(page.evaluate_script(background)).to eq("rgb(251, 241, 199)")
+      expect(page.evaluate_script(body_background)).to eq("rgb(251, 241, 199)")
 
       expect(page).to have_no_css("html.jt-vanilla")
 
@@ -1022,7 +1028,9 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
       # to swap the icons
       pick("Discourse")
       expect(page).to have_css("html.jt-vanilla")
-      try_until_success { expect(page.evaluate_script(background)).to eq("rgb(255, 255, 255)") }
+      try_until_success do
+        expect(page.evaluate_script(body_background)).to eq("rgb(255, 255, 255)")
+      end
       visit("/latest")
       expect(page).to have_css("html.jt-vanilla")
       expect(page).to have_no_css(".sidebar-section-link-prefix .d-icon use[href^='#jt-']")

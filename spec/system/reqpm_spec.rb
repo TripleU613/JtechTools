@@ -174,10 +174,18 @@ RSpec.describe "REQ-PM", reqpm_prompt: true do
     sign_in(alice)
     visit "/latest"
     find(".header-dropdown-toggle.current-user").click
-    item = find(".user-menu .notification", text: "wants your contact details")
-    expect(item).to have_content("bob_m")
+    expect(page).to have_no_css(".user-menu .spinner")
+    expect(page).to have_css(".user-menu .notification", text: "wants your contact details")
+    expect(page).to have_css(".user-menu .notification", text: "bob_m")
     shot("15_bell_notification")
-    item.click
+    attempts = 0
+    begin
+      find(".user-menu .notification", text: "wants your contact details").click
+    rescue StandardError => e
+      raise unless e.message.include?("not attached") && (attempts += 1) <= 3
+      sleep 0.1
+      retry
+    end
     expect(page).to have_current_path(%r{/reqpm\?tab=requests})
     expect(page).to have_css(".reqpm-row--incoming", text: "bob_m")
   end
