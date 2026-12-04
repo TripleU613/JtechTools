@@ -275,6 +275,12 @@ en:
       use for subdomain safety review. Leave at 0 to use the site's default LLM
       model automatically.
 
+    member_subdomains_mcp_enabled: Expose a Streamable HTTP MCP (JSON-RPC 2.0)
+      endpoint at /jtech-subdomains/mcp so AI agents can list, claim, update,
+      and delete subdomains on a member's behalf using a Discourse User API Key
+      (User-Api-Key header). Enforces all trust-level, rate-limit, validation,
+      and AI review checks.
+
     jtech_lean_palettes: Send the colour palettes in every page with only the
       colours their previews and swatches use (primary, secondary, tertiary,
       selected, header background and header text) instead of all of them.
