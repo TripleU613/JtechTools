@@ -10,7 +10,7 @@
     "eslint": "10.6.0",
     "espree": "11.2.0",
     "jiti": "^2.7.0",
-    "lucide-static": "1.83.0",
+    "lucide-static": "1.85.0",
     "playwright-core": "1.65.1",
     "postcss": "8.5.34",
     "prettier": "3.8.1",
@@ -50,6 +50,7 @@
   "packageManager": "pnpm@10.28.0",
   "pnpm": {
     "overrides": {
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0",
       "fast-uri@<3.1.9": "^3.1.9",
       "minimatch@>=7 <11.0.1": "^11.0.1"
     }

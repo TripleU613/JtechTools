@@ -39,16 +39,21 @@ RSpec.describe DiscourseMemberSubdomains::AiReviewer do
     let(:fake_model) { Object.new }
     let(:fake_proxy) { instance_double("DiscourseAi::Completions::Llm") }
 
+    # Discourse's Helpers#stub_const shadows RSpec's 2-arg stub_const.
+    def rspec_stub_const(name, value)
+      RSpec::Mocks::ExampleMethods.instance_method(:stub_const).bind_call(self, name, value)
+    end
+
     before do
-      stub_const("LlmModel", Class.new)
-      stub_const(
+      rspec_stub_const("LlmModel", Class.new)
+      rspec_stub_const(
         "DiscourseAi::Completions::Prompt",
         Class.new do
           def initialize(*)
           end
         end,
       )
-      stub_const(
+      rspec_stub_const(
         "DiscourseAi::Completions::Llm",
         Class.new do
           def self.proxy(*)
