@@ -17,7 +17,7 @@ module ::DiscourseMemberSubdomains
         raise Discourse::InvalidAccess.new("Subdomains are currently restricted to staff")
       end
 
-      domains = DiscourseMemberSubdomains.domains
+      domains = DiscourseMemberSubdomains.visible_domains
       eligible = DiscourseMemberSubdomains.allowed?(current_user)
       mine =
         Subdomain.where(user_id: current_user.id).order(:label).map { |s| serialize(s, domains) }
@@ -55,7 +55,7 @@ module ::DiscourseMemberSubdomains
         )
 
       render_json_dump(
-        { subdomain: serialize(subdomain, DiscourseMemberSubdomains.domains) },
+        { subdomain: serialize(subdomain, DiscourseMemberSubdomains.visible_domains) },
         status: 201,
       )
     rescue ValidationError => e
@@ -73,9 +73,10 @@ module ::DiscourseMemberSubdomains
         subdomain: subdomain,
         record_type: params[:record_type],
         target: params[:target],
+        user: current_user,
       )
 
-      render_json_dump(subdomain: serialize(subdomain, DiscourseMemberSubdomains.domains))
+      render_json_dump(subdomain: serialize(subdomain, DiscourseMemberSubdomains.visible_domains))
     rescue ValidationError => e
       render_json_error(e.message, status: 422)
     rescue ProviderError => e

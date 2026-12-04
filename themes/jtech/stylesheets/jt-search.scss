@@ -209,6 +209,10 @@ $jt-search-glyph: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
     display: flex;
     flex-direction: column;
 
+    > [aria-live]:has(> .result-count) {
+      order: -1;
+    }
+
     .result-count {
       order: -1;
       display: flex;

@@ -628,11 +628,14 @@ en:
     member_subdomains:
       title: Subdomains
       heading: Member subdomains
+      sidebar:
+        text: Subdomains
+        title: Member subdomains
       staff_only_notice: Staff-only test mode is on.
       not_configured: No domains are configured yet.
       ineligible: "You need trust level %{min_trust_level} to claim a subdomain."
       limit_reached: "You have reached the limit of %{max} subdomain(s)."
-      domains_label: Mirrored on
+      domains_label: Domain
       claim_heading: Claim a subdomain
       label: Subdomain
       label_placeholder: yourname
@@ -647,8 +650,8 @@ en:
       edit: Edit
       delete: Delete
       revoke: Revoke
-      delete_confirm: "Delete %{label} from all domains?"
-      revoke_confirm: "Revoke %{label} (owned by @%{username}) from all domains?"
+      delete_confirm: "Delete %{label}?"
+      revoke_confirm: "Revoke %{label} (owned by @%{username})?"
       your_subdomains: Your subdomains
       empty: You have not claimed any subdomains yet.
       staff_heading: All member subdomains

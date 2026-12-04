@@ -71,9 +71,13 @@ module DiscourseDisteleplus
       uri = URI("#{BASE}/file/bot#{@token}/#{file_path}")
       tempfile = Tempfile.new(["disteleplus", File.extname(file_path)], binmode: true)
 
-      Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
-        http.open_timeout = OPEN_TIMEOUT
-        http.read_timeout = READ_TIMEOUT
+      Net::HTTP.start(
+        uri.host,
+        uri.port,
+        use_ssl: true,
+        open_timeout: OPEN_TIMEOUT,
+        read_timeout: READ_TIMEOUT,
+      ) do |http|
         http.request(Net::HTTP::Get.new(uri.request_uri)) do |response|
           raise "unexpected #{response.code}" unless response.code.to_i == 200
           response.read_body do |chunk|
@@ -96,11 +100,13 @@ module DiscourseDisteleplus
     private
 
     def perform(uri, request)
-      Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
-        http.open_timeout = OPEN_TIMEOUT
-        http.read_timeout = READ_TIMEOUT
-        http.request(request)
-      end
+      Net::HTTP.start(
+        uri.host,
+        uri.port,
+        use_ssl: true,
+        open_timeout: OPEN_TIMEOUT,
+        read_timeout: READ_TIMEOUT,
+      ) { |http| http.request(request) }
     end
 
     def parse_response(response)

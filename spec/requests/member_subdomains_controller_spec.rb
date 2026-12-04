@@ -206,6 +206,31 @@ RSpec.describe DiscourseMemberSubdomains::SubdomainsController do
       expect(rollback).to have_been_requested
       expect(DiscourseMemberSubdomains::Subdomain.count).to eq(0)
     end
+
+    it "shows only the primary domain when only_show_primary_domain is enabled while still mirroring to all domains" do
+      SiteSetting.member_subdomains_only_show_primary_domain = true
+      c1 = stub_cf_create("z1", "r1")
+      c2 = stub_cf_create("z2", "r2")
+      c3 = stub_cf_create("z3", "r3")
+
+      sign_in(tl1_user)
+      post "/jtech-subdomains.json",
+           params: {
+             label: "alice",
+             record_type: "A",
+             target: "93.184.216.34",
+           }
+      expect(response.status).to eq(201)
+      expect(c1).to have_been_requested
+      expect(c2).to have_been_requested
+      expect(c3).to have_been_requested
+      expect(response.parsed_body.dig("subdomain", "fqdns")).to eq(["alice.one.example"])
+
+      get "/jtech-subdomains.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["domains"]).to eq(["one.example"])
+      expect(response.parsed_body["subdomains"].first["fqdns"]).to eq(["alice.one.example"])
+    end
   end
 
   describe "revocation on suspend" do

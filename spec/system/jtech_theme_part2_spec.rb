@@ -969,7 +969,7 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
   # edge and is cut off on the left, but its fade still ran left to right as
   # in English: the cut-off edge stayed hard and the start faded instead
   it "fades the cut-off edge of a strip of tabs in a right-to-left interface" do
-    SiteSetting.allow_user_locale = true
+    SiteSetting.allowed_user_locales = "all"
     SiteSetting.reqpm_enabled = true
     member.update!(locale: "he")
     sign_in(member)

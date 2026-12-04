@@ -844,7 +844,7 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
   # search field's left: 50% into right: 50% but kept its -50% shift, which put
   # the field 330px off centre, over the header's buttons
   it "centres the header's search field in a right-to-left interface" do
-    SiteSetting.allow_user_locale = true
+    SiteSetting.allowed_user_locales = "all"
     member.update!(locale: "he")
     sign_in(member)
     visit("/latest")

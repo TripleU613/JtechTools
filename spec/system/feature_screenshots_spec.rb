@@ -266,8 +266,16 @@ RSpec.describe "Feature screenshots" do
     visit("/")
     expect(page).to have_css(".d-header", wait: 15)
     find(".header-dropdown-toggle.current-user button", match: :first).click
+    expect(page).to have_no_css(".user-menu .spinner")
     expect(page).to have_css(".notification.custom", wait: 10)
-    find(".notification.custom a", match: :first).click
+    attempts = 0
+    begin
+      find(".notification.custom a", match: :first).click
+    rescue StandardError => e
+      raise unless e.message.include?("not attached") && (attempts += 1) <= 3
+      sleep 0.1
+      retry
+    end
 
     expect(page).to have_css("#mod-private-note-reply-#{reply_id}", wait: 15)
     # Give the deferred scrollIntoView (~250ms) plus rendering settle time.

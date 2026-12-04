@@ -70,11 +70,19 @@ RSpec.describe "Review-queue click-through" do
 
       # Capture the bell dropdown with the notification visible.
       find(".header-dropdown-toggle.current-user button", match: :first).click
+      expect(page).to have_no_css(".user-menu .spinner")
       expect(page).to have_css(".notification.custom", wait: 15)
       shot("review_clickthrough_#{kind}_01_bell_dropdown")
 
-      # Click the notification.
-      find(".notification.custom a", match: :first).click
+      # Click the notification (re-find if the menu re-renders mid-click).
+      attempts = 0
+      begin
+        find(".notification.custom a", match: :first).click
+      rescue StandardError => e
+        raise unless e.message.include?("not attached") && (attempts += 1) <= 3
+        sleep 0.1
+        retry
+      end
 
       # Verify the URL — Discourse's review queue uses /review or
       # /review?reviewable_id=:id depending on version; assert the
