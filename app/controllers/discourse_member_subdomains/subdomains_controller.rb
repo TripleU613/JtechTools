@@ -73,6 +73,7 @@ module ::DiscourseMemberSubdomains
         subdomain: subdomain,
         record_type: params[:record_type],
         target: params[:target],
+        user: current_user,
       )
 
       render_json_dump(subdomain: serialize(subdomain, DiscourseMemberSubdomains.visible_domains))

@@ -107,6 +107,7 @@ module ::DiscourseMemberSubdomains
 end
 
 require_relative "../lib/discourse_member_subdomains/validator"
+require_relative "../lib/discourse_member_subdomains/ai_reviewer"
 require_relative "../lib/discourse_member_subdomains/providers/cloudflare"
 require_relative "../lib/discourse_member_subdomains/providers/powerdns"
 require_relative "../lib/discourse_member_subdomains/manager"

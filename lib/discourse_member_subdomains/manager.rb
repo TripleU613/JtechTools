@@ -27,6 +27,13 @@ module ::DiscourseMemberSubdomains
           raise ValidationError, "That subdomain is already taken."
         end
 
+        AiReviewer.check!(
+          user: user,
+          label: clean_label,
+          record_type: clean_type,
+          target: clean_target,
+        )
+
         domains = DiscourseMemberSubdomains.domains
         created = {}
 
@@ -63,6 +70,7 @@ module ::DiscourseMemberSubdomains
       subdomain:,
       record_type:,
       target:,
+      user: subdomain.user,
       provider: DiscourseMemberSubdomains.provider
     )
       ensure_configured!
@@ -70,6 +78,13 @@ module ::DiscourseMemberSubdomains
       clean_type = Validator.validate_type!(Validator.normalize_type(record_type))
       clean_target =
         Validator.validate_target!(clean_type, Validator.normalize_target(clean_type, target))
+
+      AiReviewer.check!(
+        user: user,
+        label: subdomain.label,
+        record_type: clean_type,
+        target: clean_target,
+      )
 
       domains = DiscourseMemberSubdomains.domains
       records = (subdomain.provider_records || {}).dup

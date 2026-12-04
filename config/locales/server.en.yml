@@ -266,6 +266,15 @@ en:
       from member_subdomains_domains in the /subdomains UI and API while still
       mirroring DNS records across every configured domain.
 
+    member_subdomains_ai_review_enabled: When the Discourse AI plugin is
+      enabled with an LLM configured, screen non-staff subdomain requests for
+      obvious scams, phishing impersonation, or profanity before creating DNS
+      records. Fails open if the LLM is unavailable.
+
+    member_subdomains_ai_llm_model_id: Optional Discourse AI LLM model ID to
+      use for subdomain safety review. Leave at 0 to use the site's default LLM
+      model automatically.
+
     jtech_lean_palettes: Send the colour palettes in every page with only the
       colours their previews and swatches use (primary, secondary, tertiary,
       selected, header background and header text) instead of all of them.

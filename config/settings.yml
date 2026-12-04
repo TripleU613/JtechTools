@@ -1997,3 +1997,14 @@ jtech_discord_chat:
     client: false
     depends_on:
       - "member_subdomains_enabled"
+  member_subdomains_ai_review_enabled:
+    default: true
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
+  member_subdomains_ai_llm_model_id:
+    default: 0
+    min: 0
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
