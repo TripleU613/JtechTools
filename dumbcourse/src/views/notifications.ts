@@ -336,27 +336,28 @@ export function notificationsRoute(ctx: RouteContext): Promise<void> {
       <div id="notifFoot" class="list-foot"></div>`
   );
 
-  let offset = 0;
+  const firstUrl = `/notifications.json?limit=30${filter === "unread" ? "&filter=unread" : ""}`;
+  let nextUrl: string | null = firstUrl;
   let more = false;
   const list = byId("notifList") as HTMLElement;
   const foot = byId("notifFoot") as HTMLElement;
 
-  const load = (append: boolean): Promise<void> =>
-    get<{
+  const load = (append: boolean): Promise<void> => {
+    const url = append ? nextUrl : firstUrl;
+    if (!url) return Promise.resolve();
+    return get<{
       notifications?: Notification[];
       total_rows_notifications?: number;
       load_more_notifications?: string;
-    }>(
-      `/notifications.json?limit=30&offset=${offset}${filter === "unread" ? "&filter=unread" : ""}`
-    ).then((d) => {
+    }>(url).then((d) => {
       if (!s.alive()) return;
       const items = d.notifications || [];
       const rows = items.map(row);
-      offset += items.length;
-      more =
-        !!d.load_more_notifications &&
-        items.length > 0 &&
-        (!d.total_rows_notifications || offset < d.total_rows_notifications);
+      nextUrl =
+        d.load_more_notifications && items.length > 0
+          ? d.load_more_notifications
+          : null;
+      more = !!nextUrl;
       if (!append) {
         list.innerHTML = rows.length
           ? html`${rows}`.value
@@ -381,6 +382,7 @@ export function notificationsRoute(ctx: RouteContext): Promise<void> {
           </button>`.value
         : "";
     });
+  };
 
   s.act("more-notifications", () => {
     load(true).catch((e: unknown) => toast(errorMessage(e), "error"));
@@ -439,7 +441,6 @@ export function notificationsRoute(ctx: RouteContext): Promise<void> {
   if (user) {
     s.onLeave(
       subscribe(`/notification/${user.id}`, () => {
-        offset = 0;
         load(false).catch(() => undefined);
       })
     );

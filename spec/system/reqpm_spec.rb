@@ -182,7 +182,7 @@ RSpec.describe "REQ-PM", reqpm_prompt: true do
     begin
       find(".user-menu .notification", text: "wants your contact details").click
     rescue StandardError => e
-      raise unless e.message.include?("not attached") && (attempts += 1) <= 3
+      raise if e.message.exclude?("not attached") || (attempts += 1) > 3
       sleep 0.1
       retry
     end

@@ -39,12 +39,12 @@
 // icon-only controls, which are square at --usercard-button-width (2.3em + 2px).
 // Match their font size and give every control button the same height.
 .user-card .usercard-controls .btn {
-  min-height: var(--usercard-button-width, 2.3em);
+  height: var(--usercard-button-width, 2.3em);
+  font-size: var(--font-0);
 }
 
 .user-card .usercard-controls .reqpm-user-button.btn {
   padding: 0.5em 0.65em;
-  font-size: var(--font-0);
 }
 
 // Full-height slide-in panels (phones, narrow windows) sit against the

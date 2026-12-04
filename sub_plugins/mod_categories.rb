@@ -1401,11 +1401,45 @@ after_initialize do
 
         # The bell's list, narrowed to the notifications the block picks for
         # the user (the one whose notifications are shown).
-        def render_filtered_index(type)
+        def render_filtered_index(type, &block)
           user = mod_notifications_user
           limit = 60
+
+          if defined?(::Notification::Feed)
+            state =
+              ::Notification::Feed::READ_STATES.keys.find { |name| name.to_s == params[:filter] }
+            page =
+              ::Notification::Feed
+                .new(user, viewer: guardian)
+                .page(limit: limit, before: page_cursor, state: state) do |list|
+                  list.merge(block.call(user))
+                end
+            notifications = ::Notification.populate_acting_user(page.notifications)
+
+            json = {
+              notifications: serialize_data(notifications, ::NotificationSerializer),
+              seen_notification_id: user.seen_notification_id,
+            }
+
+            if page.cursor
+              created_at, id = page.cursor
+              json[:load_more_notifications] = notifications_path(
+                username: user.username,
+                before_created_at:
+                  created_at.iso8601(::NotificationsController::MICROSECOND_DIGITS),
+                before_id: id,
+                limit: limit,
+                filter: state,
+                type: type,
+              )
+            end
+
+            user.publish_notifications_state if user == current_user && !@readonly_mode
+            return render_json_dump(json)
+          end
+
           offset = params[:offset].to_i
-          scope = yield(user).visible.includes(:topic).order(created_at: :desc)
+          scope = block.call(user).visible.includes(:topic).order(created_at: :desc)
 
           scope = scope.where(read: true) if params[:filter] == "read"
           scope = scope.where(read: false) if params[:filter] == "unread"

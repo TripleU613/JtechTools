@@ -79,7 +79,7 @@ RSpec.describe "Review-queue click-through" do
       begin
         find(".notification.custom a", match: :first).click
       rescue StandardError => e
-        raise unless e.message.include?("not attached") && (attempts += 1) <= 3
+        raise if e.message.exclude?("not attached") || (attempts += 1) > 3
         sleep 0.1
         retry
       end
