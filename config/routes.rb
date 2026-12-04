@@ -314,6 +314,7 @@ Discourse::Application.routes.append do
     post "/" => "subdomains#create"
     put "/:id" => "subdomains#update"
     delete "/:id" => "subdomains#destroy"
+    post "/mcp" => "mcp#handle"
   end
 
   get "/subdomains" => "discourse_member_subdomains/subdomains#page"

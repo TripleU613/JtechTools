@@ -2008,3 +2008,8 @@ jtech_discord_chat:
     client: false
     depends_on:
       - "member_subdomains_enabled"
+  member_subdomains_mcp_enabled:
+    default: true
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"
