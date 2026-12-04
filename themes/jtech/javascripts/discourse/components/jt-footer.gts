@@ -28,10 +28,14 @@ interface JtFooterSignature {
 
 interface FooterUser {
   username: string;
+  staff?: boolean;
 }
 
 interface FooterSiteSettings {
   allow_new_registrations: boolean;
+  jtech_enabled?: boolean;
+  member_subdomains_enabled?: boolean;
+  member_subdomains_staff_only?: boolean;
 }
 
 // Site footer: mark + tagline, link columns grouped by `section` (in the order
@@ -56,6 +60,28 @@ export default class JtFooter extends Component<JtFooterSignature> {
       });
     }
     const columns = [...bySection].map(([title, links]) => ({ title, links }));
+    if (
+      this.siteSettings.jtech_enabled &&
+      this.siteSettings.member_subdomains_enabled &&
+      (!this.siteSettings.member_subdomains_staff_only ||
+        this.currentUser?.staff)
+    ) {
+      const hasSubdomains = columns.some((c) =>
+        c.links.some((l) => l.url === "/subdomains")
+      );
+      if (!hasSubdomains) {
+        const community =
+          columns.find((c) => /^community$/i.test(c.title)) ?? columns[0];
+        if (community) {
+          community.links.push({
+            section: community.title,
+            title: i18n("member_subdomains.title"),
+            url: getURL("/subdomains"),
+            fullPage: false,
+          });
+        }
+      }
+    }
     const legal = columns.findIndex((c) => /^legal$/i.test(c.title));
     columns.splice(legal === -1 ? columns.length : legal, 0, this.account);
     return columns;

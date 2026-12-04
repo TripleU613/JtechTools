@@ -1992,3 +1992,8 @@ jtech_discord_chat:
     client: false
     depends_on:
       - "member_subdomains_enabled"
+  member_subdomains_only_show_primary_domain:
+    default: false
+    client: false
+    depends_on:
+      - "member_subdomains_enabled"

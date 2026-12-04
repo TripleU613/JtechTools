@@ -6,6 +6,7 @@
 # eligibility live in Site Settings.
 
 register_asset "stylesheets/member-subdomains.scss"
+register_svg_icon "globe"
 
 module ::DiscourseMemberSubdomains
   LOG_TAG = "[jtech-tools member-subdomains]"
@@ -36,6 +37,11 @@ module ::DiscourseMemberSubdomains
       seen[name] = true
       DomainConfig.new(name: name, zone_id: zone_id)
     end
+  end
+
+  def self.visible_domains
+    all = domains
+    SiteSetting.member_subdomains_only_show_primary_domain ? all.first(1) : all
   end
 
   def self.configured?

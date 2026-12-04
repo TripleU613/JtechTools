@@ -262,6 +262,10 @@ en:
     member_subdomains_revoke_on_suspend: Automatically delete a member's DNS
       records when their account is suspended or silenced.
 
+    member_subdomains_only_show_primary_domain: Only display the first domain
+      from member_subdomains_domains in the /subdomains UI and API while still
+      mirroring DNS records across every configured domain.
+
     jtech_lean_palettes: Send the colour palettes in every page with only the
       colours their previews and swatches use (primary, secondary, tertiary,
       selected, header background and header text) instead of all of them.
