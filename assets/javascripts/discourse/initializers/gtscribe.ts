@@ -69,7 +69,9 @@ export default {
       return;
     }
 
-    const user = container.lookup("service:current-user") as GtscribeUser | null;
+    const user = container.lookup(
+      "service:current-user"
+    ) as GtscribeUser | null;
     if (!user) {
       return;
     }
@@ -121,7 +123,8 @@ export default {
       const editor = document.querySelector(".d-editor-input");
       if (editor instanceof HTMLTextAreaElement) {
         const start = editor.selectionStart;
-        const needsSpace = start > 0 && !/\s/.test(editor.value[start - 1] || "");
+        const needsSpace =
+          start > 0 && !/\s/.test(editor.value[start - 1] || "");
         let length = editor.selectionEnd - start;
         return (text: string) => {
           const value = (needsSpace && text ? " " : "") + text;

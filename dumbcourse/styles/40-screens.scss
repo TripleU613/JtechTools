@@ -928,6 +928,11 @@ img.emoji.status {
   flex: 1;
 }
 
+.c-tools .c-dictating {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
 .c-mentions {
   display: flex;
   flex-wrap: wrap;

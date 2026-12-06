@@ -90,6 +90,7 @@ export interface BootSettings {
   topicPostersVisibility: string;
   onlineGlowEnabled: boolean;
   languagetoolEnabled: boolean;
+  gtscribe: { url: string; locale: string } | null;
   pushEnabled: boolean;
   customEmojis: Record<string, string>;
   // Emoji image URL with EMOJINAME as the placeholder.
@@ -151,6 +152,7 @@ const DEFAULTS: BootSettings = {
   topicPostersVisibility: "all",
   onlineGlowEnabled: true,
   languagetoolEnabled: false,
+  gtscribe: null,
   pushEnabled: false,
   customEmojis: {},
   emojiUrl: "/images/emoji/twitter/EMOJINAME.png?v=15",

@@ -22,6 +22,11 @@ import {
   type Draft,
   type TagRef,
 } from "../drafts.ts";
+import {
+  canDictate,
+  startDumbDictation,
+  type DumbDictation,
+} from "../gtscribe.ts";
 import { html, raw, type SafeHtml } from "../html.ts";
 import { focus } from "../nav.ts";
 import { busClientId } from "../messagebus.ts";
@@ -314,6 +319,17 @@ ${text}</textarea
                 ${icon("sparkle")}
               </button>`
             : ""}
+          ${settings.gtscribe && canDictate()
+            ? html`<button
+                type="button"
+                class="btn small icon-only"
+                data-c="dictate"
+                aria-label="Dictate (speech to text)"
+                aria-pressed="false"
+              >
+                ${icon("mic")}
+              </button>`
+            : ""}
           <span class="spacer"></span>
           <button type="button" class="btn small ghost" data-c="discard">
             ${icon("trash")}Discard
@@ -333,6 +349,10 @@ ${text}</textarea
     onClose: () => {
       open = null;
       stopPresence();
+      if (activeDictation) {
+        activeDictation.cancel();
+        activeDictation = null;
+      }
     },
     // Close, Back and the backdrop ask first when there's writing to lose
     // track of; the draft stays saved either way.
@@ -742,6 +762,89 @@ ${text}</textarea
     );
   };
 
+  let activeDictation: {
+    handle: DumbDictation;
+    commit: (text: string) => void;
+    cancel: () => void;
+  } | null = null;
+
+  const setDictatingUi = (on: boolean) => {
+    const btn = $("[data-c=dictate]", layer.el);
+    if (btn) {
+      if (on) btn.classList.add("c-dictating");
+      else btn.classList.remove("c-dictating");
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute(
+        "aria-label",
+        on ? "Stop dictation" : "Dictate (speech to text)"
+      );
+    }
+    status.textContent = on ? "Listening…" : "";
+  };
+
+  const dictate = () => {
+    const cfg = settings.gtscribe;
+    if (!cfg || !cfg.url) return;
+    if (activeDictation) {
+      const current = activeDictation;
+      activeDictation = null;
+      setDictatingUi(false);
+      current.handle.finish().then(
+        (finalText) => {
+          current.commit(finalText);
+        },
+        (e: unknown) => {
+          toast(errorMessage(e), "error");
+        }
+      );
+      return;
+    }
+
+    const start =
+      typeof ta.selectionStart === "number"
+        ? ta.selectionStart
+        : ta.value.length;
+    const end =
+      typeof ta.selectionEnd === "number" ? ta.selectionEnd : ta.value.length;
+    const needsSpace = start > 0 && !/\s/.test(ta.value.charAt(start - 1));
+    let length = end - start;
+    const replace = (text: string) => {
+      const value = (needsSpace && text ? " " : "") + text;
+      const before = ta.value.slice(0, start);
+      const after = ta.value.slice(start + length);
+      ta.value = before + value + after;
+      length = value.length;
+      const caret = start + length;
+      if (ta.setSelectionRange) ta.setSelectionRange(caret, caret);
+      fire(ta, "input");
+    };
+
+    status.textContent = "Connecting…";
+    startDumbDictation({
+      url: cfg.url,
+      locale: cfg.locale || undefined,
+      onPartial: replace,
+      onError: (msg) => {
+        activeDictation = null;
+        setDictatingUi(false);
+        toast(msg, "error");
+      },
+    }).then(
+      (handle) => {
+        activeDictation = {
+          handle,
+          commit: replace,
+          cancel: () => handle.cancel(),
+        };
+        setDictatingUi(true);
+      },
+      (e: unknown) => {
+        setDictatingUi(false);
+        toast(errorMessage(e), "error");
+      }
+    );
+  };
+
   let previewOn = false;
   const togglePreview = () => {
     previewOn = !previewOn;
@@ -1025,6 +1128,7 @@ ${text}</textarea
     else if (which === "upload") upload();
     else if (which === "preview") togglePreview();
     else if (which === "refine") refine();
+    else if (which === "dictate") dictate();
     else if (which === "discard") discard();
   });
 }

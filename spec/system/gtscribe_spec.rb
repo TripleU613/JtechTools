@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe "gtscribe dictation", type: :system do
+RSpec.describe "gtscribe dictation" do
   fab!(:user) { Fabricate(:user, trust_level: TrustLevel[1]) }
   fab!(:group)
   fab!(:category)
