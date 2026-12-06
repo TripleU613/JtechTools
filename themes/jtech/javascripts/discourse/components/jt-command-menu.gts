@@ -22,7 +22,11 @@ import DModal from "discourse/ui-kit/d-modal";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import { colorToggleAvailable, toggleColorMode } from "../lib/jt-color-mode.ts";
+import {
+  colorModeSwitchable,
+  colorToggleAvailable,
+  toggleColorMode,
+} from "../lib/jt-color-mode.ts";
 import { jtLabel } from "../lib/jt-labels.ts";
 import { CORE_SHORTCUTS, JT_SHORTCUTS } from "../lib/jt-shortcuts.ts";
 
@@ -262,13 +266,14 @@ export default class JtCommandMenu extends Component<JtCommandMenuSignature> {
         keys: JT_SHORTCUTS.preferences,
         url: "/my/preferences",
       },
-      colorToggleAvailable(this.interfaceColor) && {
-        icon: "circle-half-stroke",
-        label: t("toggle_theme"),
-        keywords: "dark light mode appearance color",
-        keys: JT_SHORTCUTS.toggle_theme,
-        run: () => toggleColorMode(this.interfaceColor),
-      },
+      colorToggleAvailable(this.interfaceColor) &&
+        colorModeSwitchable() && {
+          icon: "circle-half-stroke",
+          label: t("toggle_theme"),
+          keywords: "dark light mode appearance color",
+          keys: JT_SHORTCUTS.toggle_theme,
+          run: () => toggleColorMode(this.interfaceColor),
+        },
       this.capabilities.hasKeyboard && {
         icon: "keyboard",
         label: t("shortcuts"),

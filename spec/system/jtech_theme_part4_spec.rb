@@ -983,28 +983,39 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
       visit("/latest")
       expect(page).to have_css(".jt-card")
 
-      pick("Nord")
+      pick("Everforest")
       try_until_success do
-        expect(page.evaluate_script(body_background)).to eq("rgb(236, 239, 244)")
+        expect(page.evaluate_script(body_background)).to eq("rgb(253, 246, 227)")
       end
       try_until_success do
-        expect(member.user_option.reload.color_scheme_id).to eq(scheme_id("Nord Light"))
+        expect(member.user_option.reload.color_scheme_id).to eq(scheme_id("Everforest Light"))
       end
-      expect(member.user_option.dark_scheme_id).to eq(scheme_id("Nord Dark"))
-      shot("palette-nord")
+      expect(member.user_option.dark_scheme_id).to eq(scheme_id("Everforest Dark"))
+      expect(page).to have_no_css("html.jt-single-mode")
+      shot("palette-everforest")
 
       visit("/latest")
       expect(page).to have_css(".jt-card")
-      expect(page.evaluate_script(body_background)).to eq("rgb(236, 239, 244)")
+      expect(page.evaluate_script(body_background)).to eq("rgb(253, 246, 227)")
       find(".jt-palette-menu").click
-      expect(page).to have_css(".jt-palettes__option[aria-checked='true']", exact_text: "Nord")
+      expect(page).to have_css(".jt-palettes__option[aria-checked='true']", exact_text: "Everforest")
       shot("palette-menu")
 
-      # back to black and white: saved as the theme's default
-      find(".jt-palettes__option", exact_text: "JTech").click
+      # single-mode dark palette (Nord): forces dark, binds both slots, hides mode toggle
+      find(".jt-palettes__option", exact_text: "Nord").click
       try_until_success do
-        expect(page.evaluate_script(body_background)).to eq("rgb(255, 255, 255)")
+        expect(page.evaluate_script(body_background)).to eq("rgb(46, 52, 64)")
       end
+      expect(page).to have_css("html.jt-single-mode")
+      expect(page).to have_no_css(".sidebar-footer-actions .interface-color-selector", visible: true)
+      try_until_success do
+        expect(member.user_option.reload.color_scheme_id).to eq(scheme_id("Nord Dark"))
+      end
+      expect(member.user_option.dark_scheme_id).to eq(scheme_id("Nord Dark"))
+
+      # back to black and white: saved as the theme's default, mode toggle returns
+      pick("JTech")
+      expect(page).to have_no_css("html.jt-single-mode")
       try_until_success { expect(member.user_option.reload.color_scheme_id).to eq(-1) }
       expect(member.user_option.dark_scheme_id).to eq(-1)
       expect_no_theme_errors

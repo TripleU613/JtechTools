@@ -9,6 +9,7 @@
 interface NamedScheme {
   id: number;
   name: string;
+  theme_id?: number;
 }
 
 interface SchemeSite {
@@ -18,7 +19,9 @@ interface SchemeSite {
 }
 
 const FAMILY = /^Discourse (Light|Dark)$/;
+const MODE_SUFFIX = /\s+(Light|Dark)$/;
 export const VANILLA_CLASS = "jt-vanilla";
+export const SINGLE_MODE_CLASS = "jt-single-mode";
 
 export function showingDark(): boolean {
   const dark = document.querySelector<HTMLLinkElement>("link.dark-scheme");
@@ -50,5 +53,29 @@ export function vanillaShown(site: SchemeSite): boolean {
 export function applyVanilla(site: SchemeSite): boolean {
   const on = vanillaShown(site);
   document.documentElement.classList.toggle(VANILLA_CLASS, on);
+  return on;
+}
+
+// True when the active palette belongs to a family with only one mode (e.g.
+// Nord or Tokyo Night, which are dark-only). Light/dark switchers hide while
+// this is set so the user is never offered a toggle that has nowhere to go.
+export function singleModeShown(site: SchemeSite): boolean {
+  const schemes = site.user_color_schemes ?? [];
+  const current = schemes.find((s) => s.id === shownSchemeId());
+  if (!current) {
+    return false;
+  }
+  const family = current.name.replace(MODE_SUFFIX, "");
+  const siblings = schemes.filter(
+    (s) =>
+      s.theme_id === current.theme_id &&
+      s.name.replace(MODE_SUFFIX, "") === family
+  );
+  return siblings.length === 1;
+}
+
+export function applySingleMode(site: SchemeSite): boolean {
+  const on = singleModeShown(site);
+  document.documentElement.classList.toggle(SINGLE_MODE_CLASS, on);
   return on;
 }

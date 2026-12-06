@@ -12,7 +12,7 @@
       rgb(0 0 0 / 14%),
       rgb(255 255 255 / 16%)
     )};
-  --jt-fill: #{dark-light-choose(#fff, rgb(255 255 255 / 4.5%))};
+  --jt-fill: #{dark-light-choose($secondary, rgb(255 255 255 / 4.5%))};
   --jt-glass: #{dark-light-choose(
       rgba($secondary, 0.72),
       rgba($primary-very-low, 0.62)

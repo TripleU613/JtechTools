@@ -1,5 +1,6 @@
 import { settings } from "virtual:theme";
 import type InterfaceColor from "discourse/services/interface-color";
+import { SINGLE_MODE_CLASS } from "./jt-vanilla.ts";
 
 // The command menu's light/dark switch (setting color_mode_toggle), and the
 // header's when header_color_toggle is on too. The header's stands in for
@@ -9,6 +10,10 @@ export function colorToggleAvailable(
   interfaceColor: InterfaceColor | undefined
 ): boolean {
   return settings.color_mode_toggle && !!interfaceColor?.selectorAvailable;
+}
+
+export function colorModeSwitchable(): boolean {
+  return !document.documentElement.classList.contains(SINGLE_MODE_CLASS);
 }
 
 export interface JtPaletteInfo {
@@ -71,6 +76,9 @@ function paletteIsDark(
 // Flips what's on screen. Landing on the mode the device asks for goes back to
 // "follow the device", so one click is never a permanent override.
 export function toggleColorMode(interfaceColor: InterfaceColor): void {
+  if (!colorModeSwitchable()) {
+    return;
+  }
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const showingDark = interfaceColor.colorModeIsDark
     ? true

@@ -91,21 +91,25 @@ RSpec.describe ::DiscourseJtechTheme::Installer do
       expect(theme.color_schemes.where(user_selectable: true).pluck(:name)).to match_array(
         described_class::OFFERED_PALETTES,
       )
-      expect(theme.color_schemes.find_by(name: "Nord Light").is_dark?).to eq(false)
+      expect(theme.color_schemes.find_by(name: "Everforest Light").is_dark?).to eq(false)
+      expect(theme.color_schemes.find_by(name: "Everforest Dark").is_dark?).to eq(true)
+      expect(theme.color_schemes.find_by(name: "Nord Light")).to be_nil
       expect(theme.color_schemes.find_by(name: "Nord Dark").is_dark?).to eq(true)
+      expect(theme.color_schemes.find_by(name: "Tokyo Night Light")).to be_nil
+      expect(theme.color_schemes.find_by(name: "Tokyo Night Dark").is_dark?).to eq(true)
     end
 
     it "offers palettes a later version adds" do
       described_class.sync_now
-      # as installed by a version that only had Nord to offer
+      # as installed by a version that only had Everforest to offer
       installed
         .color_schemes
-        .where.not(name: ["Nord Light", "Nord Dark"])
+        .where.not(name: ["Everforest Light", "Everforest Dark"])
         .update_all(user_selectable: false)
       described_class.save_state(
         described_class.state.merge(
           "digest" => "older",
-          "offered_palettes" => ["Nord Light", "Nord Dark"],
+          "offered_palettes" => ["Everforest Light", "Everforest Dark"],
         ),
       )
 
