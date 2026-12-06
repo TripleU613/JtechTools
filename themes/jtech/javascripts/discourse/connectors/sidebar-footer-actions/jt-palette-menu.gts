@@ -16,7 +16,11 @@ import type User from "discourse/models/user";
 import type InterfaceColor from "discourse/services/interface-color";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import { showingDark, vanillaShown } from "../../lib/jt-vanilla.ts";
+import {
+  showingDark,
+  SINGLE_MODE_CLASS,
+  vanillaShown,
+} from "../../lib/jt-vanilla.ts";
 
 interface Scheme {
   id: number;
@@ -182,6 +186,10 @@ export default class JtPaletteMenu extends Component {
       } else if (family.ownMode === "light") {
         this.interfaceColor.forceLightMode();
       }
+      document.documentElement.classList.toggle(
+        SINGLE_MODE_CLASS,
+        !!family.ownMode
+      );
       await this.remember(family);
       // Into or out of a Discourse palette the icons and the topic lists
       // change too (Font Awesome and stock rows there, Lucide and cards

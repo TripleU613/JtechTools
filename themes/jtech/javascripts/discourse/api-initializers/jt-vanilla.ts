@@ -22,6 +22,7 @@ export default apiInitializer((api) => {
     attributes: true,
     attributeFilter: ["media", "data-scheme-id"],
   });
+  api.onAppEvent("interface-color:changed", update);
   window
     .matchMedia("(prefers-color-scheme: dark)")
     .addEventListener("change", update);
