@@ -998,16 +998,20 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
       expect(page).to have_css(".jt-card")
       expect(page.evaluate_script(body_background)).to eq("rgb(253, 246, 227)")
       find(".jt-palette-menu").click
-      expect(page).to have_css(".jt-palettes__option[aria-checked='true']", exact_text: "Everforest")
+      expect(page).to have_css(
+        ".jt-palettes__option[aria-checked='true']",
+        exact_text: "Everforest",
+      )
       shot("palette-menu")
 
       # single-mode dark palette (Nord): forces dark, binds both slots, hides mode toggle
       find(".jt-palettes__option", exact_text: "Nord").click
-      try_until_success do
-        expect(page.evaluate_script(body_background)).to eq("rgb(46, 52, 64)")
-      end
+      try_until_success { expect(page.evaluate_script(body_background)).to eq("rgb(46, 52, 64)") }
       expect(page).to have_css("html.jt-single-mode")
-      expect(page).to have_no_css(".sidebar-footer-actions .interface-color-selector", visible: true)
+      expect(page).to have_no_css(
+        ".sidebar-footer-actions .interface-color-selector",
+        visible: true,
+      )
       try_until_success do
         expect(member.user_option.reload.color_scheme_id).to eq(scheme_id("Nord Dark"))
       end
