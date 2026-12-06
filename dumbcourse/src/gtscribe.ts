@@ -2,65 +2,29 @@
 // Android 4.4+). Uses ScriptProcessorNode + WebSocket so it works on flip
 // phones and older WebViews without AudioWorklet.
 
+import { audioContext, microphone, stopStream } from "./compat.ts";
+
 export interface DumbDictation {
   finish(): Promise<string>;
   cancel(): void;
 }
 
-interface LegacyNavigator extends Navigator {
-  getUserMedia?: (
-    constraints: MediaStreamConstraints,
-    ok: (s: MediaStream) => void,
-    err: (e: unknown) => void
-  ) => void;
-  webkitGetUserMedia?: LegacyNavigator["getUserMedia"];
-  mozGetUserMedia?: LegacyNavigator["getUserMedia"];
-}
-
-interface LegacyWindow extends Window {
-  AudioContext?: typeof AudioContext;
-  webkitAudioContext?: typeof AudioContext;
-}
-
-export function canDictate(): boolean {
-  if (typeof WebSocket === "undefined") return false;
-  const w = window as LegacyWindow;
-  if (!w.AudioContext && !w.webkitAudioContext) return false;
-  const nav = navigator as LegacyNavigator;
-  return !!(
-    (nav.mediaDevices && nav.mediaDevices.getUserMedia) ||
-    nav.getUserMedia ||
-    nav.webkitGetUserMedia ||
-    nav.mozGetUserMedia
-  );
-}
-
 function getMicStream(): Promise<MediaStream> {
-  const constraints: MediaStreamConstraints = {
+  return microphone({
     audio: {
       channelCount: 1,
       echoCancellation: true,
       noiseSuppression: true,
       autoGainControl: true,
     },
-  };
-  const nav = navigator as LegacyNavigator;
-  if (nav.mediaDevices && nav.mediaDevices.getUserMedia) {
-    return nav.mediaDevices.getUserMedia(constraints);
-  }
-  const legacy =
-    nav.getUserMedia || nav.webkitGetUserMedia || nav.mozGetUserMedia;
-  if (!legacy) {
-    return Promise.reject(new Error("Microphone not supported."));
-  }
-  return new Promise((resolve, reject) => {
-    legacy.call(nav, { audio: true }, resolve, reject);
   });
 }
 
 // Windowed-sinc resampler from the browser's sample rate to 16 kHz signed
 // 16-bit PCM (matches gtscribe-server's wire format).
-function makeResampler(inputRate: number): (input: Float32Array) => Int16Array {
+export function makeResampler(
+  inputRate: number
+): (input: Float32Array) => Int16Array {
   const ratio = inputRate / 16000;
   const cutoff = Math.min(1, 1 / ratio) * 0.94;
   const reach = Math.ceil(8 / cutoff);
@@ -128,13 +92,7 @@ export function startDumbDictation(opts: {
 }): Promise<DumbDictation> {
   return getMicStream().then(
     (stream) => {
-      const stopTracks = () => {
-        const tracks = stream.getTracks ? stream.getTracks() : [];
-        for (let i = 0; i < tracks.length; i++) {
-          const track = tracks[i];
-          if (track && track.stop) track.stop();
-        }
-      };
+      const stopTracks = () => stopStream(stream);
 
       let relayUrl = opts.url;
       if (opts.locale) {
@@ -152,9 +110,7 @@ export function startDumbDictation(opts: {
           reject(new Error("The dictation service could not be reached."));
       }).then(
         (socket) => {
-          const AudioCtor =
-            window.AudioContext || (window as LegacyWindow).webkitAudioContext!;
-          const ctx = new AudioCtor();
+          const ctx = audioContext();
           const source = ctx.createMediaStreamSource(stream);
           const resample = makeResampler(ctx.sampleRate);
           const proc = ctx.createScriptProcessor(4096, 1, 1);

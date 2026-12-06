@@ -5,7 +5,7 @@
 import { errorMessage, get, post, put, request } from "../api.ts";
 import { go } from "../app.ts";
 import { invalidate } from "../cache.ts";
-import { fire } from "../compat.ts";
+import { canRecord, fire } from "../compat.ts";
 import { settings } from "../config.ts";
 import {
   allEmojiNames,
@@ -22,11 +22,7 @@ import {
   type Draft,
   type TagRef,
 } from "../drafts.ts";
-import {
-  canDictate,
-  startDumbDictation,
-  type DumbDictation,
-} from "../gtscribe.ts";
+import { startDumbDictation, type DumbDictation } from "../gtscribe.ts";
 import { html, raw, type SafeHtml } from "../html.ts";
 import { focus } from "../nav.ts";
 import { busClientId } from "../messagebus.ts";
@@ -319,7 +315,7 @@ ${text}</textarea
                 ${icon("sparkle")}
               </button>`
             : ""}
-          ${settings.gtscribe && canDictate()
+          ${settings.gtscribe && canRecord()
             ? html`<button
                 type="button"
                 class="btn small icon-only"

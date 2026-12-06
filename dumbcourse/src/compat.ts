@@ -258,3 +258,63 @@ export function onMediaChange(query: string, cb: () => void): void {
     // Not supported: the theme simply follows the saved choice.
   }
 }
+
+type LegacyGetUserMedia = (
+  constraints: MediaStreamConstraints,
+  ok: (stream: MediaStream) => void,
+  fail: (error: unknown) => void
+) => void;
+
+interface MicNavigator extends Navigator {
+  getUserMedia?: LegacyGetUserMedia;
+  webkitGetUserMedia?: LegacyGetUserMedia;
+  mozGetUserMedia?: LegacyGetUserMedia;
+}
+
+function legacyGetUserMedia(): LegacyGetUserMedia | undefined {
+  const nav = navigator as MicNavigator;
+  return nav.getUserMedia || nav.webkitGetUserMedia || nav.mozGetUserMedia;
+}
+
+function audioContextClass(): typeof AudioContext | undefined {
+  const w = window as unknown as {
+    AudioContext?: typeof AudioContext;
+    webkitAudioContext?: typeof AudioContext;
+  };
+  return w.AudioContext || w.webkitAudioContext;
+}
+
+export function canRecord(): boolean {
+  return (
+    typeof WebSocket !== "undefined" &&
+    !!audioContextClass() &&
+    !!(
+      (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ||
+      legacyGetUserMedia()
+    )
+  );
+}
+
+export function microphone(
+  constraints: MediaStreamConstraints
+): Promise<MediaStream> {
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+    return navigator.mediaDevices.getUserMedia(constraints);
+  const legacy = legacyGetUserMedia();
+  if (!legacy) return Promise.reject(new Error("Microphone not supported."));
+  return new Promise((resolve, reject) =>
+    legacy.call(navigator, { audio: true }, resolve, reject)
+  );
+}
+
+export function audioContext(): AudioContext {
+  const Ctor = audioContextClass();
+  return new Ctor!();
+}
+
+// Older engines stop a stream as a whole, newer ones track by track.
+export function stopStream(stream: MediaStream): void {
+  const s = stream as MediaStream & { stop?: () => void };
+  if (s.getTracks) s.getTracks().forEach((t) => t.stop());
+  else if (s.stop) s.stop();
+}
