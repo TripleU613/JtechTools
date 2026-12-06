@@ -312,6 +312,11 @@ export default class MemberSubdomainsPage extends Component {
                     @type="submit"
                   />
                 </form>
+                {{#if (eq this.newType "CNAME")}}
+                  <p class="member-subdomains__hint">{{i18n
+                      "member_subdomains.cname_https_hint"
+                    }}</p>
+                {{/if}}
               {{else}}
                 <p class="member-subdomains__empty">{{i18n
                     "member_subdomains.limit_reached"
