@@ -329,4 +329,44 @@ RSpec.describe "Dumbcourse app page" do
       expect(boot_data["modElectionsEnabled"]).to eq(false)
     end
   end
+
+  describe "gtscribe dictation" do
+    before do
+      SiteSetting.jtech_enabled = true
+      SiteSetting.gtscribe_enabled = true
+      SiteSetting.gtscribe_relay_url = "wss://relay.example/gtscribe/ws"
+      SiteSetting.gtscribe_locale = "he_IL"
+    end
+
+    it "gives the reader the relay and lets the page connect to it" do
+      sign_in(user)
+      get "/dumb/"
+
+      expect(boot_data["gtscribe"]).to eq(
+        "url" => "wss://relay.example/gtscribe/ws",
+        "locale" => "he_IL",
+      )
+      expect(response.headers["Content-Security-Policy"]).to include(
+        "connect-src 'self' wss://relay.example/gtscribe/ws;",
+      )
+    end
+
+    it "gives nothing to a reader outside the allowed groups" do
+      SiteSetting.gtscribe_allowed_groups = Fabricate(:group).id.to_s
+      sign_in(user)
+      get "/dumb/"
+
+      expect(boot_data["gtscribe"]).to be_nil
+      expect(response.headers["Content-Security-Policy"]).to include("connect-src 'self';")
+    end
+
+    it "keeps a relay URL that would change the policy out of it" do
+      SiteSetting.gtscribe_relay_url = "wss://relay.example; script-src *"
+      sign_in(user)
+      get "/dumb/"
+
+      expect(boot_data["gtscribe"]).to be_nil
+      expect(response.headers["Content-Security-Policy"]).not_to include("script-src *")
+    end
+  end
 end

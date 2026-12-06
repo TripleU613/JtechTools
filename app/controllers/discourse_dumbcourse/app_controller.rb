@@ -225,11 +225,8 @@ module DiscourseDumbcourse
         onlineGlowEnabled: SiteSetting.dumbcourse_online_glow_enabled,
         languagetoolEnabled: SiteSetting.dumbcourse_languagetool_enabled && current_user.present?,
         gtscribe:
-          if ::DiscourseGtscribe.allowed_for?(current_user)
-            {
-              url: SiteSetting.gtscribe_relay_url.to_s.strip,
-              locale: SiteSetting.gtscribe_locale.to_s.strip,
-            }
+          if gtscribe_relay
+            { url: gtscribe_relay, locale: SiteSetting.gtscribe_locale.to_s.strip }
           end,
         pushEnabled: SiteSetting.dumbcourse_push_enabled,
         customEmojis: custom_emojis,
@@ -491,6 +488,17 @@ module DiscourseDumbcourse
       redirect_to "#{app_root}/login?#{{ next: "/#{path}" }.to_query}"
     end
 
+    # The relay this reader may dictate through, if any. Only a plain ws(s)
+    # URL, since it also goes into the policy below.
+    def gtscribe_relay
+      return @gtscribe_relay if defined?(@gtscribe_relay)
+      url = SiteSetting.gtscribe_relay_url.to_s.strip
+      @gtscribe_relay =
+        if ::DiscourseGtscribe.allowed_for?(current_user) && url.match?(%r{\Awss?://[^\s;,']+\z})
+          url
+        end
+    end
+
     def ensure_enabled
       raise Discourse::NotFound unless DiscourseDumbcourse.enabled?
     end
@@ -513,7 +521,7 @@ module DiscourseDumbcourse
         "img-src * data: blob:",
         "media-src * data: blob:",
         "font-src 'self' data:",
-        "connect-src 'self'",
+        "connect-src #{["'self'", gtscribe_relay].compact.join(" ")}",
         "frame-src #{frames.join(" ")}",
         "object-src 'none'",
         "base-uri 'none'",
