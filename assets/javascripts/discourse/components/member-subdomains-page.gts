@@ -260,7 +260,9 @@ export default class MemberSubdomainsPage extends Component {
                   class="member-subdomains__form"
                   {{on "submit" this.createSubdomain}}
                 >
-                  <label class="member-subdomains__field">
+                  <label
+                    class="member-subdomains__field member-subdomains__field--label"
+                  >
                     <span>{{i18n "member_subdomains.label"}}</span>
                     <input
                       disabled={{this.saving}}
@@ -272,7 +274,9 @@ export default class MemberSubdomainsPage extends Component {
                     />
                   </label>
 
-                  <label class="member-subdomains__field">
+                  <label
+                    class="member-subdomains__field member-subdomains__field--type"
+                  >
                     <span>{{i18n "member_subdomains.record_type"}}</span>
                     <select
                       disabled={{this.saving}}
@@ -288,7 +292,7 @@ export default class MemberSubdomainsPage extends Component {
                   </label>
 
                   <label
-                    class="member-subdomains__field member-subdomains__field--wide"
+                    class="member-subdomains__field member-subdomains__field--target"
                   >
                     <span>{{i18n "member_subdomains.target"}}</span>
                     <input
@@ -302,7 +306,7 @@ export default class MemberSubdomainsPage extends Component {
                   </label>
 
                   <DButton
-                    class="btn-primary"
+                    class="btn-primary member-subdomains__submit"
                     @disabled={{this.saving}}
                     @label="member_subdomains.claim"
                     @type="submit"
@@ -331,6 +335,7 @@ export default class MemberSubdomainsPage extends Component {
                       {{#if (eq this.editingId row.id)}}
                         <div class="member-subdomains__edit">
                           <select
+                            class="member-subdomains__edit-type"
                             disabled={{this.saving}}
                             {{on "change" this.updateEditType}}
                           >
@@ -342,23 +347,26 @@ export default class MemberSubdomainsPage extends Component {
                             {{/each}}
                           </select>
                           <input
+                            class="member-subdomains__edit-target"
                             disabled={{this.saving}}
                             type="text"
                             value={{this.editTarget}}
                             {{on "input" this.updateEditTarget}}
                           />
-                          <DButton
-                            class="btn-primary btn-small"
-                            @action={{fn this.saveEdit row}}
-                            @disabled={{this.saving}}
-                            @label="member_subdomains.save"
-                          />
-                          <DButton
-                            class="btn-flat btn-small"
-                            @action={{this.cancelEdit}}
-                            @disabled={{this.saving}}
-                            @label="member_subdomains.cancel"
-                          />
+                          <div class="member-subdomains__edit-actions">
+                            <DButton
+                              class="btn-primary btn-small"
+                              @action={{fn this.saveEdit row}}
+                              @disabled={{this.saving}}
+                              @label="member_subdomains.save"
+                            />
+                            <DButton
+                              class="btn-flat btn-small"
+                              @action={{this.cancelEdit}}
+                              @disabled={{this.saving}}
+                              @label="member_subdomains.cancel"
+                            />
+                          </div>
                         </div>
                       {{else}}
                         <div class="member-subdomains__meta">
@@ -422,11 +430,21 @@ export default class MemberSubdomainsPage extends Component {
                 <tbody>
                   {{#each this.data.all_subdomains as |row|}}
                     <tr>
-                      <td><code>{{row.label}}</code></td>
-                      <td>@{{row.username}}</td>
-                      <td>{{row.record_type}}</td>
-                      <td><code>{{row.target}}</code></td>
-                      <td>
+                      <td class="member-subdomains__cell-label">
+                        <code>{{row.label}}</code>
+                      </td>
+                      <td class="member-subdomains__cell-owner">
+                        @{{row.username}}
+                      </td>
+                      <td class="member-subdomains__cell-type">
+                        <span
+                          class="member-subdomains__type"
+                        >{{row.record_type}}</span>
+                      </td>
+                      <td class="member-subdomains__cell-target">
+                        <code>{{row.target}}</code>
+                      </td>
+                      <td class="member-subdomains__cell-actions">
                         <DButton
                           class="btn-danger btn-small"
                           @action={{fn this.confirmDelete row true}}
