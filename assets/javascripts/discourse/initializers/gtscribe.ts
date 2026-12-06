@@ -157,7 +157,9 @@ export default {
       api.onToolbarCreate((toolbar) => {
         toolbar.addButton({
           id: "gtscribe-dictate",
-          group: "extras",
+          // First in the toolbar, where it is seen.
+          group: "fontStyles",
+          unshift: true,
           icon: buttonIcon,
           className: "gtscribe-button",
           title: "gtscribe.start",
