@@ -439,7 +439,9 @@ export async function startDictation({
     const resample = makeResampler(context.sampleRate);
     const processor = context.createScriptProcessor(4096, 1, 1);
     processor.onaudioprocess = (event) => {
-      const out = Int16Array.from(resample(event.inputBuffer.getChannelData(0)));
+      const out = Int16Array.from(
+        resample(event.inputBuffer.getChannelData(0))
+      );
       if (out.length) {
         session.send(out.buffer);
       }
