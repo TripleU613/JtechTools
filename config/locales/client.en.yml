@@ -644,6 +644,7 @@ en:
       target_placeholder_a: "203.0.113.10"
       target_placeholder_aaaa: "2001:db8::1"
       target_placeholder_cname: "username.github.io"
+      cname_https_hint: "Also add this subdomain as a custom domain in your host's settings (GitHub Pages, Vercel, Cloudflare Pages, etc.) so HTTPS works."
       claim: Claim
       save: Save
       cancel: Cancel
