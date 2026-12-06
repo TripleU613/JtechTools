@@ -625,6 +625,13 @@ en:
       sidebar_section_title: Dumbcourse
       sidebar_link_text: Dumbcourse
       sidebar_link_title: Open Dumbcourse
+    gtscribe:
+      start: "Dictate"
+      stop: "Stop dictation"
+      listening: "Listening…"
+      error_microphone: "The microphone could not be used. Check the browser permission for this site."
+      error_relay: "The dictation service could not be reached."
+      error_generic: "Dictation stopped: %{message}"
     member_subdomains:
       title: Subdomains
       heading: Member subdomains

@@ -2013,3 +2013,24 @@ jtech_discord_chat:
     client: false
     depends_on:
       - "member_subdomains_enabled"
+
+jtech_gtscribe:
+  gtscribe_enabled:
+    default: false
+    client: true
+  gtscribe_relay_url:
+    default: ""
+    client: true
+    depends_on:
+      - "gtscribe_enabled"
+  gtscribe_allowed_groups:
+    type: group_list
+    default: ""
+    client: true
+    depends_on:
+      - "gtscribe_enabled"
+  gtscribe_locale:
+    default: ""
+    client: true
+    depends_on:
+      - "gtscribe_enabled"

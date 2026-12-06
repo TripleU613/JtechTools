@@ -1,0 +1,16 @@
+.d-editor-button-bar .gtscribe-button.gtscribe-listening {
+  color: var(--danger);
+  animation: gtscribe-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes gtscribe-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .d-editor-button-bar .gtscribe-button.gtscribe-listening {
+    animation: none;
+  }
+}

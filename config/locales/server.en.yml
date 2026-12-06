@@ -221,6 +221,20 @@ en:
       below. Use separate domains from the forum's own domain so member sites
       stay isolated from forum cookies and email reputation.
 
+    gtscribe_enabled: Add a dictation microphone button to the composer toolbar
+      powered by a gtscribe-server WebSocket relay. Audio is sent from the
+      browser to your relay and from there to Google's speech service.
+
+    gtscribe_relay_url: WebSocket URL of your gtscribe-server relay (for
+      example, wss://jtechforums.org/gtscribe/ws). The dictation button stays
+      hidden while this is blank.
+
+    gtscribe_allowed_groups: Groups that see the composer dictation button.
+      Leave blank to allow every logged-in user.
+
+    gtscribe_locale: Spoken language sent to the relay (for example, en_US,
+      he_IL, or es_ES). Leave blank to use the relay's default.
+
     member_subdomains_staff_only: Restrict /subdomains and its API to staff
       while testing. Turn off when ready to open to members.
 
