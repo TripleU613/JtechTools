@@ -2,6 +2,12 @@
   max-width: 820px;
   margin: 1.5rem auto;
   padding: 0 1rem;
+  box-sizing: border-box;
+
+  code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 .member-subdomains__header {
@@ -39,7 +45,7 @@
 }
 
 .member-subdomains__section {
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
   padding: 1rem;
   border: 1px solid var(--primary-low);
   border-radius: var(--d-border-radius);
@@ -52,9 +58,9 @@
 }
 
 .member-subdomains__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 105px minmax(200px, 1.5fr) auto;
+  align-items: end;
   gap: 0.75rem;
 }
 
@@ -62,6 +68,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  min-width: 0;
   margin: 0;
 
   span {
@@ -71,12 +78,16 @@
 
   input,
   select {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.35rem;
     margin: 0;
+    box-sizing: border-box;
   }
 }
 
-.member-subdomains__field--wide {
-  flex: 1 1 220px;
+.member-subdomains__submit {
+  min-height: 2.35rem;
 }
 
 .member-subdomains__list {
@@ -95,20 +106,49 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .member-subdomains__fqdns {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+  font-size: var(--font-up-1);
+  font-weight: 600;
 }
 
-.member-subdomains__meta,
-.member-subdomains__edit {
+.member-subdomains__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
+}
+
+.member-subdomains__target {
+  min-width: 0;
+  color: var(--primary-high);
+}
+
+.member-subdomains__edit {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+
+  select,
+  input {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.25rem;
+    margin: 0;
+    box-sizing: border-box;
+  }
+}
+
+.member-subdomains__edit-actions {
+  display: flex;
+  gap: 0.4rem;
 }
 
 .member-subdomains__type {
@@ -117,6 +157,7 @@
   padding: 0.1rem 0.4rem;
   border: 1px solid var(--primary-low-mid);
   border-radius: var(--d-border-radius);
+  flex-shrink: 0;
 }
 
 .member-subdomains__actions {
@@ -139,5 +180,107 @@
     padding: 0.5rem;
     text-align: start;
     border-bottom: 1px solid var(--primary-low);
+    vertical-align: middle;
+  }
+}
+
+@media screen and (width <= 640px) {
+  .member-subdomains {
+    margin: 0.75rem auto;
+    padding: 0 0.75rem;
+  }
+
+  .member-subdomains__section {
+    padding: 0.85rem;
+  }
+
+  .member-subdomains__form {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+
+  .member-subdomains__field--target,
+  .member-subdomains__submit {
+    grid-column: 1 / -1;
+  }
+
+  .member-subdomains__submit {
+    width: 100%;
+    min-height: 2.6rem;
+  }
+
+  .member-subdomains__actions {
+    width: 100%;
+    margin-inline-start: 0;
+    margin-top: 0.25rem;
+
+    .btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+
+  .member-subdomains__edit {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .member-subdomains__edit-actions {
+    grid-column: 1 / -1;
+
+    .btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+
+  .member-subdomains__table {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.35rem 0.5rem;
+      align-items: center;
+      padding: 0.75rem;
+      border: 1px solid var(--primary-low);
+      border-radius: var(--d-border-radius);
+    }
+
+    td {
+      display: block;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    .member-subdomains__cell-label {
+      grid-column: 1 / -1;
+      font-weight: 600;
+    }
+
+    .member-subdomains__cell-owner {
+      grid-column: 1 / -1;
+      font-size: var(--font-down-1);
+      color: var(--primary-medium);
+    }
+
+    .member-subdomains__cell-actions {
+      grid-column: 1 / -1;
+      margin-top: 0.25rem;
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
   }
 }
