@@ -224,6 +224,13 @@ module DiscourseDumbcourse
         topicPostersVisibility: SiteSetting.dumbcourse_topic_posters_visibility,
         onlineGlowEnabled: SiteSetting.dumbcourse_online_glow_enabled,
         languagetoolEnabled: SiteSetting.dumbcourse_languagetool_enabled && current_user.present?,
+        gtscribe:
+          if ::DiscourseGtscribe.allowed_for?(current_user)
+            {
+              url: SiteSetting.gtscribe_relay_url.to_s.strip,
+              locale: SiteSetting.gtscribe_locale.to_s.strip,
+            }
+          end,
         pushEnabled: SiteSetting.dumbcourse_push_enabled,
         customEmojis: custom_emojis,
         emojiUrl: Emoji.url_for("EMOJINAME"),
