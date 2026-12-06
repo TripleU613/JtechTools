@@ -27,15 +27,22 @@ module ::DiscourseJtechTheme
     # once, so an admin who turns one off again (Customize → Colors) isn't
     # overruled.
     OFFERED_PALETTES =
-      %w[Discourse Nord Catppuccin Rosé\ Pine Gruvbox Tokyo\ Night Everforest Paper Horizon]
-        .flat_map { |f| ["#{f} Light", "#{f} Dark"] }
-        .freeze
+      (
+        %w[Discourse Catppuccin Rosé\ Pine Gruvbox Everforest Paper Horizon].flat_map do |f|
+          ["#{f} Light", "#{f} Dark"]
+        end + ["Nord Dark", "Tokyo Night Dark"]
+      ).freeze
 
     # Palettes that left the theme, and the one their people move to. Core
     # deletes a palette that's gone from about.json when the theme is
     # imported; without this, whoever had picked it would drop back to the
-    # default. JTech Dim's greys became Discourse Dark's.
-    RETIRED_PALETTES = { "JTech Dim" => "Discourse Dark" }.freeze
+    # default. JTech Dim's greys became Discourse Dark's; Nord and Tokyo Night
+    # are dark-only upstream.
+    RETIRED_PALETTES = {
+      "JTech Dim" => "Discourse Dark",
+      "Nord Light" => "Nord Dark",
+      "Tokyo Night Light" => "Tokyo Night Dark",
+    }.freeze
 
     def self.directory
       ENV["JTECH_THEME_DIR"].presence || File.expand_path("../../themes/jtech", __dir__)

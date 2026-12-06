@@ -86,7 +86,10 @@
 // has an anchor; core's colour selector gives way to the theme's switch
 // (header_color_toggle).
 html.jt-has-header-search .d-header-icons .search-dropdown,
-html.jt-has-color-toggle .d-header-icons .header-color-scheme-toggle {
+html.jt-has-color-toggle .d-header-icons .header-color-scheme-toggle,
+html.jt-single-mode .d-header-icons .header-color-scheme-toggle,
+html.jt-single-mode .d-header-icons .jt-header-theme,
+html.jt-single-mode .sidebar-footer-actions .interface-color-selector {
   display: none;
 }
 
