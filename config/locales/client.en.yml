@@ -626,7 +626,7 @@ en:
       sidebar_link_text: Dumbcourse
       sidebar_link_title: Open Dumbcourse
     gtscribe:
-      start: "Dictate"
+      start: "Dictate (speech to text)"
       stop: "Stop dictation"
       listening: "Listening…"
       error_microphone: "The microphone could not be used. Check the browser permission for this site."

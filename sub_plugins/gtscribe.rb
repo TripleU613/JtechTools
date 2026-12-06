@@ -7,7 +7,7 @@
 # Instance_eval'd by plugin.rb in the Plugin::Instance context.
 
 register_asset "stylesheets/gtscribe.scss"
-register_svg_icon "microphone"
+register_svg_icon "microphone-lines"
 
 module ::DiscourseGtscribe
   def self.enabled?

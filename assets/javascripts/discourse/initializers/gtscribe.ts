@@ -14,6 +14,7 @@ interface GtscribeSiteSettings {
   gtscribe_relay_url?: string;
   gtscribe_allowed_groups?: string;
   gtscribe_locale?: string;
+  gtscribe_button_icon?: string;
 }
 
 interface GtscribeUser {
@@ -85,6 +86,8 @@ export default {
     }
 
     const locale = siteSettings.gtscribe_locale?.trim() || undefined;
+    const buttonIcon =
+      siteSettings.gtscribe_button_icon?.trim() || "microphone-lines";
     let session: ActiveSession | null = null;
 
     function showError(error: unknown) {
@@ -152,7 +155,7 @@ export default {
         toolbar.addButton({
           id: "gtscribe-dictate",
           group: "extras",
-          icon: "microphone",
+          icon: buttonIcon,
           className: "gtscribe-button",
           title: "gtscribe.start",
           perform: async (toolbarEvent: ToolbarEventLike) => {

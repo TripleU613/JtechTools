@@ -2019,7 +2019,7 @@ jtech_gtscribe:
     default: false
     client: true
   gtscribe_relay_url:
-    default: ""
+    default: "wss://gtscribe.alltech.dev/ws"
     client: true
     depends_on:
       - "gtscribe_enabled"
@@ -2031,6 +2031,11 @@ jtech_gtscribe:
       - "gtscribe_enabled"
   gtscribe_locale:
     default: ""
+    client: true
+    depends_on:
+      - "gtscribe_enabled"
+  gtscribe_button_icon:
+    default: "microphone-lines"
     client: true
     depends_on:
       - "gtscribe_enabled"
