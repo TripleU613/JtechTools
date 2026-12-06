@@ -142,6 +142,7 @@ export const JT_ICON_MAP: Record<string, string> = {
   lock: "lock",
   "magnifying-glass": "search",
   microphone: "mic",
+  "microphone-lines": "audio-lines",
   minus: "minus",
   "mobile-screen-button": "smartphone",
   moon: "moon",

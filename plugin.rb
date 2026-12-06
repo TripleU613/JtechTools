@@ -54,6 +54,7 @@ enabled_site_setting :jtech_enabled
   discord_chat
   video_post_schema
   member_subdomains
+  gtscribe
 ].each do |sub|
   path = File.expand_path("sub_plugins/#{sub}.rb", __dir__)
   instance_eval(File.read(path), path, 1)
