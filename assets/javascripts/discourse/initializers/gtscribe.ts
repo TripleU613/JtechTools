@@ -185,7 +185,7 @@ export default {
       api.onToolbarCreate((toolbar) => {
         toolbar.addButton({
           id: "gtscribe-dictate",
-          // First in the toolbar, where it is seen.
+          // Hidden: the button in the editor's corner presses it.
           group: "fontStyles",
           unshift: true,
           icon: buttonIcon,

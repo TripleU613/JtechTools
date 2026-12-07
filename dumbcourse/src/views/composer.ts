@@ -275,7 +275,7 @@ ${text}</textarea
             ? html`<div class="c-mic">
                 <button
                   type="button"
-                  class="btn small c-listening"
+                  class="c-listening"
                   data-c="dictate"
                   aria-label="Stop dictation"
                   hidden
@@ -284,7 +284,7 @@ ${text}</textarea
                 </button>
                 <button
                   type="button"
-                  class="btn primary icon-only c-mic-btn"
+                  class="c-mic-btn"
                   data-c="dictate"
                   aria-label="Dictate (speech to text)"
                   aria-pressed="false"
@@ -339,17 +339,6 @@ ${text}</textarea
                 aria-label="Fix spelling and grammar"
               >
                 ${icon("sparkle")}
-              </button>`
-            : ""}
-          ${settings.gtscribe && canRecord()
-            ? html`<button
-                type="button"
-                class="btn small icon-only"
-                data-c="dictate"
-                aria-label="Dictate (speech to text)"
-                aria-pressed="false"
-              >
-                ${icon("mic")}
               </button>`
             : ""}
           <span class="spacer"></span>
@@ -791,17 +780,15 @@ ${text}</textarea
   } | null = null;
 
   const setDictatingUi = (on: boolean) => {
-    layer.el
-      .querySelectorAll("[data-c=dictate]:not(.c-listening)")
-      .forEach((btn) => {
-        if (on) btn.classList.add("c-dictating");
-        else btn.classList.remove("c-dictating");
-        btn.setAttribute("aria-pressed", on ? "true" : "false");
-        btn.setAttribute(
-          "aria-label",
-          on ? "Stop dictation" : "Dictate (speech to text)"
-        );
-      });
+    layer.el.querySelectorAll(".c-mic-btn").forEach((btn) => {
+      if (on) btn.classList.add("c-dictating");
+      else btn.classList.remove("c-dictating");
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute(
+        "aria-label",
+        on ? "Stop dictation" : "Dictate (speech to text)"
+      );
+    });
     const listening = $(".c-listening", layer.el);
     if (listening) listening.hidden = !on;
     status.textContent = on ? "Listening…" : "";

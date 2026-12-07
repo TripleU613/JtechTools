@@ -1,65 +1,58 @@
-// In the accent colour, so it stands out from the formatting buttons.
-.d-editor-button-bar .btn.gtscribe-button {
-  color: var(--tertiary);
+// The dictation button lives in the editor's corner; the toolbar's button
+// only carries the editor to it.
+.d-editor-button-bar .gtscribe-button {
+  display: none;
 }
 
-.d-editor-button-bar .gtscribe-button.gtscribe-listening {
-  color: var(--danger);
-  animation: gtscribe-pulse 1.2s ease-in-out infinite;
-}
-
-// The button in the editor's corner, and "Listening…" beside it.
 .d-editor-textarea-wrapper:has(.gtscribe-editor-mic) .d-editor-input {
-  padding-bottom: 3.5em;
+  padding-bottom: 2.75em;
 }
 
 .gtscribe-editor-mic {
   position: absolute;
-  right: 0.65em;
-  bottom: 0.65em;
+  right: 0.5em;
+  bottom: 0.5em;
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.35em;
 
-  .gtscribe-editor-mic__button {
-    width: 2.75em;
-    height: 2.75em;
+  .gtscribe-editor-mic__button.btn {
+    width: 2em;
+    height: 2em;
     padding: 0;
     border-radius: 50%;
-    box-shadow: var(--shadow-card);
+    background: var(--primary-very-low);
 
     .d-icon {
-      font-size: var(--font-up-1);
+      color: var(--primary-medium);
+    }
+
+    &:hover .d-icon,
+    &:focus-visible .d-icon {
+      color: var(--tertiary);
     }
 
     &.--listening {
-      background: var(--danger);
-      color: var(--secondary);
+      background: var(--danger-low);
 
       .d-icon {
-        color: var(--secondary);
-      }
-
-      &:hover,
-      &:focus-visible {
-        background: var(--danger-hover);
+        color: var(--danger);
       }
     }
   }
 
-  .gtscribe-editor-mic__listening {
-    border-radius: 2em;
-    background: var(--danger-low);
+  .gtscribe-editor-mic__listening.btn {
+    padding: 0.15em 0.5em;
+    background: var(--secondary);
     color: var(--danger);
-    font-weight: 600;
-    box-shadow: var(--shadow-card);
+    font-size: var(--font-down-1);
 
     &::before {
       content: "";
-      width: 0.55em;
-      height: 0.55em;
-      margin-right: 0.45em;
+      width: 0.45em;
+      height: 0.45em;
+      margin-right: 0.35em;
       border-radius: 50%;
       background: var(--danger);
       animation: gtscribe-pulse 1.2s ease-in-out infinite;
@@ -67,7 +60,7 @@
 
     &:hover,
     &:focus-visible {
-      background: var(--danger-low-mid);
+      background: var(--danger-low);
       color: var(--danger);
     }
   }
@@ -75,12 +68,11 @@
 
 @keyframes gtscribe-pulse {
   50% {
-    opacity: 0.45;
+    opacity: 0.35;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .d-editor-button-bar .gtscribe-button.gtscribe-listening,
   .gtscribe-editor-mic__listening::before {
     animation: none;
   }

@@ -905,51 +905,65 @@ img.emoji.status {
 }
 
 // The dictation button in the corner of the text, and "Listening…" beside
-// it while dictating; in the theme's colours.
+// it while dictating; small, in the theme's colours.
 .c-text.has-mic #cText {
-  padding-bottom: 3.2rem;
+  padding-bottom: 2.4rem;
 }
 
 .c-mic {
   position: absolute;
-  right: 0.5rem;
-  bottom: 0.5rem;
+  right: 0.4rem;
+  bottom: 0.4rem;
   display: flex;
   align-items: center;
 }
 
 .c-mic > * + * {
-  margin-left: 0.4rem;
+  margin-left: 0.3rem;
 }
 
 .c-mic-btn {
-  width: 2.6rem;
-  height: 2.6rem;
-  min-height: 0;
-  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
   border-radius: 50%;
-  box-shadow: 0 2px 8px var(--shadow);
+  background: var(--surface2);
+  color: var(--fg2);
+}
+
+.c-mic-btn svg.i {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.c-mic-btn:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .c-mic-btn.c-dictating {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: var(--danger-fg);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .c-listening {
-  border-radius: 999px;
-  background: var(--danger-soft);
-  border-color: var(--danger);
+  display: flex;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-s);
+  background: var(--surface);
   color: var(--danger);
-  box-shadow: 0 2px 8px var(--shadow);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .c-listening::before {
   content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.4rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.3rem;
   border-radius: 50%;
   background: var(--danger);
   animation: c-pulse 1.2s ease-in-out infinite;
