@@ -8,16 +8,23 @@
   padding-bottom: 2.75em;
 }
 
+// "Listening…" at the bottom left, the mic at the bottom right.
 .gtscribe-editor-mic {
   position: absolute;
   right: 0.5em;
   bottom: 0.5em;
+  left: 0.5em;
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 0.35em;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
 
   .gtscribe-editor-mic__button.btn {
+    margin-left: auto;
     width: 2em;
     height: 2em;
     padding: 0;

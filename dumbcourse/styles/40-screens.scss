@@ -910,19 +910,23 @@ img.emoji.status {
   padding-bottom: 2.4rem;
 }
 
+// "Listening…" at the bottom left, the mic at the bottom right.
 .c-mic {
   position: absolute;
   right: 0.4rem;
   bottom: 0.4rem;
+  left: 0.4rem;
   display: flex;
   align-items: center;
+  pointer-events: none;
 }
 
-.c-mic > * + * {
-  margin-left: 0.3rem;
+.c-mic > * {
+  pointer-events: auto;
 }
 
 .c-mic-btn {
+  margin-left: auto;
   display: flex;
   align-items: center;
   justify-content: center;
