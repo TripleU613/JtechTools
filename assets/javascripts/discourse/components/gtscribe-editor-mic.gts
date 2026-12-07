@@ -13,12 +13,12 @@ export default class GtscribeEditorMic extends Component {
   }
 
   @action
-  toggle(event: Event) {
-    const from = event.target as HTMLElement;
-    const editor = from.closest("#reply-control") ?? from.closest(".d-editor");
-    editor
-      ?.querySelector<HTMLElement>(".d-editor-button-bar .gtscribe-button")
-      ?.click();
+  toggle() {
+    const bar = ".d-editor-button-bar .gtscribe-button";
+    (
+      document.querySelector<HTMLElement>(`#reply-control ${bar}`) ??
+      document.querySelector<HTMLElement>(bar)
+    )?.click();
   }
 
   <template>
@@ -28,7 +28,6 @@ export default class GtscribeEditorMic extends Component {
           <DButton
             class="btn-small gtscribe-editor-mic__listening"
             @action={{this.toggle}}
-            @forwardEvent={{true}}
             @preventFocus={{true}}
             @translatedLabel={{i18n "gtscribe.listening"}}
             @translatedTitle={{this.title}}
@@ -39,7 +38,6 @@ export default class GtscribeEditorMic extends Component {
             {{if state.listening '--listening'}}"
           @action={{this.toggle}}
           @ariaPressed={{state.listening}}
-          @forwardEvent={{true}}
           @icon={{state.icon}}
           @preventFocus={{true}}
           @translatedTitle={{this.title}}
