@@ -41,6 +41,7 @@ export interface StartDictationOptions {
   url: string;
   onPartial: (text: string, record?: TranscriptRecord) => void;
   locale?: string;
+  pass?: string;
 }
 
 // Brings audio at the browser's rate (usually 44.1 or 48 kHz) to 16 kHz.
@@ -342,6 +343,7 @@ export async function startDictation({
   url,
   onPartial,
   locale,
+  pass,
 }: StartDictationOptions): Promise<DictationHandle> {
   let stream: MediaStream;
   try {
@@ -366,6 +368,10 @@ export async function startDictation({
       (relayUrl.includes("?") ? "&" : "?") +
       "locale=" +
       encodeURIComponent(locale);
+  }
+  if (pass) {
+    relayUrl +=
+      (relayUrl.includes("?") ? "&" : "?") + "pass=" + encodeURIComponent(pass);
   }
   const open = () =>
     new Promise<WebSocket>((resolve, reject) => {

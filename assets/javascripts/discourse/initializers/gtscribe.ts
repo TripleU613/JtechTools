@@ -1,4 +1,5 @@
 import type Owner from "@ember/owner";
+import { ajax } from "discourse/lib/ajax";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import {
@@ -91,6 +92,25 @@ export default {
     const buttonIcon =
       siteSettings.gtscribe_button_icon?.trim() || "microphone-lines";
     let session: ActiveSession | null = null;
+    let pass: { value: string; expiry: number } | null = null;
+
+    // Without a pass (none configured, or the request failed) the relay
+    // still serves the member, within its per-address limits.
+    async function memberPass(): Promise<string | undefined> {
+      if (pass && pass.expiry - Date.now() / 1000 > 300) {
+        return pass.value;
+      }
+      try {
+        const result = (await ajax("/gtscribe/pass")) as { pass: string };
+        pass = {
+          value: result.pass,
+          expiry: Number(result.pass.split(".")[0]),
+        };
+        return pass.value;
+      } catch {
+        return undefined;
+      }
+    }
 
     function showError(error: unknown) {
       let message: string;
@@ -186,6 +206,7 @@ export default {
                 url,
                 onPartial: replace,
                 locale,
+                pass: await memberPass(),
               });
               session = { dictation, commit: replace };
               setListening(true);

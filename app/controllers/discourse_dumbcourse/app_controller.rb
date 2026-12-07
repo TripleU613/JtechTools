@@ -226,7 +226,11 @@ module DiscourseDumbcourse
         languagetoolEnabled: SiteSetting.dumbcourse_languagetool_enabled && current_user.present?,
         gtscribe:
           if gtscribe_relay
-            { url: gtscribe_relay, locale: SiteSetting.gtscribe_locale.to_s.strip }
+            {
+              url: gtscribe_relay,
+              locale: SiteSetting.gtscribe_locale.to_s.strip,
+              pass: DiscourseGtscribe.pass(expires_in: 12.hours),
+            }.compact
           end,
         pushEnabled: SiteSetting.dumbcourse_push_enabled,
         customEmojis: custom_emojis,
