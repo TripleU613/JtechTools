@@ -2,12 +2,14 @@ import type Owner from "@ember/owner";
 import { ajax } from "discourse/lib/ajax";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
+import GtscribeEditorMic from "../components/gtscribe-editor-mic.gts";
 import {
   type DictationHandle,
   MicrophoneError,
   RelayError,
   startDictation,
 } from "../lib/gtscribe-client.ts";
+import state from "../lib/gtscribe-state.ts";
 
 interface GtscribeSiteSettings {
   jtech_enabled?: boolean;
@@ -104,7 +106,7 @@ export default {
         const result = (await ajax("/gtscribe/pass")) as { pass: string };
         pass = {
           value: result.pass,
-          expiry: Number(result.pass.split(".")[0]),
+          expiry: Number(result.pass.split(/[._]/)[0]),
         };
         return pass.value;
       } catch {
@@ -126,6 +128,7 @@ export default {
     }
 
     function setListening(on: boolean) {
+      state.listening = on;
       const button = document.querySelector<HTMLElement>(
         ".d-editor-button-bar .gtscribe-button"
       );
@@ -173,11 +176,16 @@ export default {
       };
     }
 
+    state.icon = buttonIcon;
+    state.available = true;
+
     withPluginApi((api) => {
+      api.renderInOutlet("after-d-editor", GtscribeEditorMic);
+
       api.onToolbarCreate((toolbar) => {
         toolbar.addButton({
           id: "gtscribe-dictate",
-          // First in the toolbar, where it is seen.
+          // Hidden: the button in the editor's corner presses it.
           group: "fontStyles",
           unshift: true,
           icon: buttonIcon,
@@ -220,6 +228,7 @@ export default {
       api.onAppEvent("composer:closed", () => {
         session?.dictation.cancel();
         session = null;
+        state.listening = false;
       });
     });
   },

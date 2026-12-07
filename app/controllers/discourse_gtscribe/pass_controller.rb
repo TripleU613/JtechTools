@@ -7,7 +7,7 @@ module DiscourseGtscribe
 
     def show
       raise Discourse::NotFound unless DiscourseGtscribe.allowed_for?(current_user)
-      pass = DiscourseGtscribe.pass
+      pass = DiscourseGtscribe.pass(user: current_user, ip: request.remote_ip)
       raise Discourse::NotFound if pass.blank?
 
       response.headers["Cache-Control"] = "no-store"

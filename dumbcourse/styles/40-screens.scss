@@ -896,8 +896,87 @@ img.emoji.status {
   white-space: nowrap;
 }
 
+.c-text {
+  position: relative;
+}
+
 #cText {
   min-height: 9rem;
+}
+
+// The dictation button in the corner of the text, and "Listening…" beside
+// it while dictating; small, in the theme's colours.
+.c-text.has-mic #cText {
+  padding-bottom: 2.4rem;
+}
+
+// "Listening…" at the bottom left, the mic at the bottom right.
+.c-mic {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  left: 0.4rem;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.c-mic > * {
+  pointer-events: auto;
+}
+
+.c-mic-btn {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--surface2);
+  color: var(--fg2);
+}
+
+.c-mic-btn svg.i {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.c-mic-btn:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.c-mic-btn.c-dictating {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.c-listening {
+  display: flex;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.c-listening::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-right: 0.3rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: c-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes c-pulse {
+  50% {
+    opacity: 0.4;
+  }
 }
 
 @media (min-height: 500px) {
