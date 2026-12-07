@@ -27,11 +27,26 @@ module ::DiscourseGtscribe
 
   # Lets the relay tell this forum's members from scripts that only copy
   # the forum's Origin header: it checks the signature with the same secret.
-  def self.pass(expires_in: 1.hour)
+  # The pass names the member, so the relay can limit or refuse one, and
+  # the address it was given to, so it is no use passed on to anyone else.
+  def self.pass(user:, ip:, expires_in: 1.hour)
     secret = SiteSetting.gtscribe_pass_secret.to_s.strip
-    return if secret.blank?
+    address = pass_address(ip)
+    return if secret.blank? || user.blank? || address.blank?
 
     expiry = expires_in.from_now.to_i
-    "#{expiry}.#{OpenSSL::HMAC.hexdigest("SHA256", secret, "gtscribe-pass:#{expiry}")}"
+    signature =
+      OpenSSL::HMAC.hexdigest("SHA256", secret, "gtscribe-pass:#{expiry}:#{user.id}:#{address}")
+    "#{expiry}_#{user.id}_#{address.tr(":", "-")}_#{signature}"
+  end
+
+  # The relay counts an IPv6 visitor by its /64, as phones and homes change
+  # the rest of the address.
+  def self.pass_address(ip)
+    address = IPAddr.new(ip.to_s)
+    address = address.native if address.ipv4_mapped?
+    address.ipv6? ? address.mask(64).to_s : address.to_s
+  rescue IPAddr::InvalidAddressError
+    nil
   end
 end

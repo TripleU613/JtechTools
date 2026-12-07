@@ -229,7 +229,12 @@ module DiscourseDumbcourse
             {
               url: gtscribe_relay,
               locale: SiteSetting.gtscribe_locale.to_s.strip,
-              pass: DiscourseGtscribe.pass(expires_in: 12.hours),
+              pass:
+                DiscourseGtscribe.pass(
+                  user: current_user,
+                  ip: request.remote_ip,
+                  expires_in: 12.hours,
+                ),
             }.compact
           end,
         pushEnabled: SiteSetting.dumbcourse_push_enabled,

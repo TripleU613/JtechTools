@@ -356,13 +356,14 @@ RSpec.describe "Dumbcourse app page" do
       sign_in(user)
       get "/dumb/"
 
-      expiry, signature = boot_data["gtscribe"]["pass"].split(".")
+      expiry, member, address, signature = boot_data["gtscribe"]["pass"].split("_")
       expect(expiry.to_i).to be > 11.hours.from_now.to_i
+      expect(member).to eq(user.id.to_s)
       expect(signature).to eq(
         OpenSSL::HMAC.hexdigest(
           "SHA256",
           "a secret shared with the relay",
-          "gtscribe-pass:#{expiry}",
+          "gtscribe-pass:#{expiry}:#{user.id}:#{address}",
         ),
       )
     end
