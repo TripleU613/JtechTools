@@ -87,6 +87,7 @@ export function makeResampler(
 export function startDumbDictation(opts: {
   url: string;
   locale?: string;
+  pass?: string;
   onPartial: (text: string) => void;
   onError: (message: string) => void;
 }): Promise<DumbDictation> {
@@ -100,6 +101,12 @@ export function startDumbDictation(opts: {
           (relayUrl.indexOf("?") >= 0 ? "&" : "?") +
           "locale=" +
           encodeURIComponent(opts.locale);
+      }
+      if (opts.pass) {
+        relayUrl +=
+          (relayUrl.indexOf("?") >= 0 ? "&" : "?") +
+          "pass=" +
+          encodeURIComponent(opts.pass);
       }
 
       return new Promise<WebSocket>((resolve, reject) => {

@@ -225,6 +225,11 @@ en:
       powered by a gtscribe-server WebSocket relay. Audio is sent from the
       browser to your relay and from there to Google's speech service.
 
+    gtscribe_pass_secret: Secret shared with the gtscribe relay (its
+      --pass-secret file). When set, members who may dictate get signed
+      passes and the relay lets them dictate without its per-address limits.
+      Leave blank for a relay without passes.
+
     gtscribe_relay_url: WebSocket URL of the gtscribe relay. The default
       (wss://gtscribe.alltech.dev/ws) is the public preview accepting
       jtechforums.org; any other forum should run its own gtscribe-server and

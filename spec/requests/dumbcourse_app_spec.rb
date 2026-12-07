@@ -351,6 +351,22 @@ RSpec.describe "Dumbcourse app page" do
       )
     end
 
+    it "gives the reader a pass for the relay when the forum shares a secret with it" do
+      SiteSetting.gtscribe_pass_secret = "a secret shared with the relay"
+      sign_in(user)
+      get "/dumb/"
+
+      expiry, signature = boot_data["gtscribe"]["pass"].split(".")
+      expect(expiry.to_i).to be > 11.hours.from_now.to_i
+      expect(signature).to eq(
+        OpenSSL::HMAC.hexdigest(
+          "SHA256",
+          "a secret shared with the relay",
+          "gtscribe-pass:#{expiry}",
+        ),
+      )
+    end
+
     it "gives nothing to a reader outside the allowed groups" do
       SiteSetting.gtscribe_allowed_groups = Fabricate(:group).id.to_s
       sign_in(user)

@@ -819,6 +819,7 @@ ${text}</textarea
     startDumbDictation({
       url: cfg.url,
       locale: cfg.locale || undefined,
+      pass: cfg.pass,
       onPartial: replace,
       onError: (msg) => {
         activeDictation = null;

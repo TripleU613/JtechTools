@@ -24,4 +24,14 @@ module ::DiscourseGtscribe
 
     user.in_any_groups?(group_ids)
   end
+
+  # Lets the relay tell this forum's members from scripts that only copy
+  # the forum's Origin header: it checks the signature with the same secret.
+  def self.pass(expires_in: 1.hour)
+    secret = SiteSetting.gtscribe_pass_secret.to_s.strip
+    return if secret.blank?
+
+    expiry = expires_in.from_now.to_i
+    "#{expiry}.#{OpenSSL::HMAC.hexdigest("SHA256", secret, "gtscribe-pass:#{expiry}")}"
+  end
 end

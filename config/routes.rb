@@ -87,6 +87,11 @@ Discourse::Application.routes.append do
   get "/disteleplus" => "discourse_disteleplus/conversation#page"
 end
 
+# ── gtscribe dictation ───────────────────────────────────────────────────
+Discourse::Application.routes.append do
+  get "/gtscribe/pass" => "discourse_gtscribe/pass#show", :defaults => { format: :json }
+end
+
 # ── REQ-PM (contact exchange) ─────────────────────────────────────────────
 Discourse::Application.routes.append do
   scope "/jtech-reqpm", module: "discourse_reqpm", as: :reqpm, defaults: { format: :json } do

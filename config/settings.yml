@@ -2039,3 +2039,8 @@ jtech_gtscribe:
     client: true
     depends_on:
       - "gtscribe_enabled"
+  gtscribe_pass_secret:
+    default: ""
+    secret: true
+    depends_on:
+      - "gtscribe_enabled"
