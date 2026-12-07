@@ -8,6 +8,71 @@
   animation: gtscribe-pulse 1.2s ease-in-out infinite;
 }
 
+// The button in the editor's corner, and "Listening…" beside it.
+.d-editor-textarea-wrapper:has(.gtscribe-editor-mic) .d-editor-input {
+  padding-bottom: 3.5em;
+}
+
+.gtscribe-editor-mic {
+  position: absolute;
+  right: 0.65em;
+  bottom: 0.65em;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+
+  .gtscribe-editor-mic__button {
+    width: 2.75em;
+    height: 2.75em;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: var(--shadow-card);
+
+    .d-icon {
+      font-size: var(--font-up-1);
+    }
+
+    &.--listening {
+      background: var(--danger);
+      color: var(--secondary);
+
+      .d-icon {
+        color: var(--secondary);
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: var(--danger-hover);
+      }
+    }
+  }
+
+  .gtscribe-editor-mic__listening {
+    border-radius: 2em;
+    background: var(--danger-low);
+    color: var(--danger);
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+
+    &::before {
+      content: "";
+      width: 0.55em;
+      height: 0.55em;
+      margin-right: 0.45em;
+      border-radius: 50%;
+      background: var(--danger);
+      animation: gtscribe-pulse 1.2s ease-in-out infinite;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--danger-low-mid);
+      color: var(--danger);
+    }
+  }
+}
+
 @keyframes gtscribe-pulse {
   50% {
     opacity: 0.45;
@@ -15,7 +80,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .d-editor-button-bar .gtscribe-button.gtscribe-listening {
+  .d-editor-button-bar .gtscribe-button.gtscribe-listening,
+  .gtscribe-editor-mic__listening::before {
     animation: none;
   }
 }

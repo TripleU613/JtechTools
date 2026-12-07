@@ -260,14 +260,40 @@ export function openComposer(o: ComposerOptions): void {
       <div class="c-body scroll">
         ${context}${notice}${toField}${titleField}${catField}${tagField}
         <label class="sr" for="cText">Message</label>
-        <textarea
-          id="cText"
-          placeholder="${o.kind === "reply"
-            ? "Write your reply…"
-            : "Write here…"}"
+        <div
+          class="c-text${settings.gtscribe && canRecord() ? " has-mic" : ""}"
         >
+          <textarea
+            id="cText"
+            placeholder="${o.kind === "reply"
+              ? "Write your reply…"
+              : "Write here…"}"
+          >
 ${text}</textarea
-        >
+          >
+          ${settings.gtscribe && canRecord()
+            ? html`<div class="c-mic">
+                <button
+                  type="button"
+                  class="btn small c-listening"
+                  data-c="dictate"
+                  aria-label="Stop dictation"
+                  hidden
+                >
+                  Listening…
+                </button>
+                <button
+                  type="button"
+                  class="btn primary icon-only c-mic-btn"
+                  data-c="dictate"
+                  aria-label="Dictate (speech to text)"
+                  aria-pressed="false"
+                >
+                  ${icon("mic")}
+                </button>
+              </div>`
+            : ""}
+        </div>
         <div id="cMentions" class="c-mentions" data-row hidden></div>
         <div id="cPreview" class="c-preview cooked" hidden tabindex="0"></div>
         <div class="c-tools" data-row>
@@ -765,16 +791,19 @@ ${text}</textarea
   } | null = null;
 
   const setDictatingUi = (on: boolean) => {
-    const btn = $("[data-c=dictate]", layer.el);
-    if (btn) {
-      if (on) btn.classList.add("c-dictating");
-      else btn.classList.remove("c-dictating");
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-      btn.setAttribute(
-        "aria-label",
-        on ? "Stop dictation" : "Dictate (speech to text)"
-      );
-    }
+    layer.el
+      .querySelectorAll("[data-c=dictate]:not(.c-listening)")
+      .forEach((btn) => {
+        if (on) btn.classList.add("c-dictating");
+        else btn.classList.remove("c-dictating");
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.setAttribute(
+          "aria-label",
+          on ? "Stop dictation" : "Dictate (speech to text)"
+        );
+      });
+    const listening = $(".c-listening", layer.el);
+    if (listening) listening.hidden = !on;
     status.textContent = on ? "Listening…" : "";
   };
 
@@ -847,6 +876,8 @@ ${text}</textarea
     previewOn = !previewOn;
     previewEl.hidden = !previewOn;
     ta.hidden = previewOn;
+    const mic = $(".c-mic", layer.el);
+    if (mic) mic.hidden = previewOn;
     if (!previewOn) {
       ta.focus();
       return;
