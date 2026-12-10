@@ -106,6 +106,42 @@ RSpec.shared_context "jtech theme" do
     page.driver.with_browser_page { |bp| bp.command("Emulation.setEmulatedMedia", params) }
   end
 
+  # Waits for a full page reload triggered asynchronously (e.g. after fetching a
+  # stylesheet) so Capybara queries do not collide with Chrome tearing down the
+  # old document ("Inspected target navigated or closed").
+  def wait_for_reload
+    previous_loader = current_loader_id
+    yield
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + Capybara.default_max_wait_time
+    loop do
+      loader =
+        begin
+          current_loader_id
+        rescue StandardError
+          nil
+        end
+      break if loader && loader != previous_loader && page_ready_after_reload?
+      if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        raise "Timed out waiting for page reload"
+      end
+      sleep 0.05
+    end
+  end
+
+  def current_loader_id
+    page.driver.with_browser_page do |bp|
+      bp.command("Page.getFrameTree").dig("frameTree", "frame", "loaderId")
+    end
+  end
+
+  def page_ready_after_reload?
+    page.evaluate_script(
+      "document.readyState === 'complete' && !!document.querySelector('#main.ember-application')",
+    )
+  rescue StandardError
+    false
+  end
+
   def visit_and_check(path, *selectors, name:)
     visit(path)
     expect(page).to have_css("#main-outlet")
