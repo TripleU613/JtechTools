@@ -6,7 +6,8 @@ module DiscourseDualLogin
 
     # Only ever about the requester, and only for a browser cookie session:
     # impersonation, API keys, user API keys (third-party apps) and the
-    # shared-session header never see the partner.
+    # shared-session header never see the linked accounts. It lists the
+    # accounts linked directly to this one, never their own links.
     def self.current_user_payload(user, request)
       return nil if user.nil? || request.nil?
 
@@ -19,28 +20,36 @@ module DiscourseDualLogin
     def self.build_current_user_payload(user, request)
       return nil unless DiscourseDualLogin.enabled?
 
-      partner_id = Grant.partner_id(user.id)
-      return nil if partner_id.nil?
+      linked_ids = Grant.linked_ids(user.id)
+      return nil if linked_ids.empty?
 
       token = Auth::SessionConfirmation.browser_token(request, user)
       return nil if token.nil?
 
-      partner = User.find_by(id: partner_id)
-      reasons = Eligibility.reasons([user, partner].compact)
-      return nil if partner.nil? || reasons.values.any?
+      linked = User.where(id: linked_ids).order(:username_lower).to_a
+      reasons = Eligibility.reasons([user, *linked])
+      return nil if reasons[user.id]
+
+      accounts = linked.reject { |u| reasons[u.id] }
+      return nil if accounts.empty?
+
+      rows = Link.where(active_token_id: token.id, active_user_id: user.id)
+      signed_in = rows.usable.pluck(:dormant_user_id).to_set
+      limit = DiscourseDualLogin.browser_limit
 
       {
-        partner: {
-          id: partner.id,
-          username: partner.username,
-          name: partner.name,
-          avatar_template: partner.avatar_template,
-        },
-        linked:
-          Link
-            .usable
-            .where(active_token_id: token.id, active_user_id: user.id, dormant_user_id: partner.id)
-            .exists?,
+        accounts:
+          accounts.map do |account|
+            {
+              id: account.id,
+              username: account.username,
+              name: account.name,
+              avatar_template: account.avatar_template,
+              signed_in: signed_in.include?(account.id),
+            }
+          end,
+        browser_limit: limit,
+        browser_full: rows.usable.count + 1 >= limit,
       }
     end
     private_class_method :build_current_user_payload
@@ -52,20 +61,36 @@ module DiscourseDualLogin
           .includes(:user, :partner_user, :granted_by)
           .order(created_at: :desc)
           .to_a
-      users = grants.flat_map { |g| [g.user, g.partner_user] }.compact
+      users = grants.flat_map { |g| [g.user, g.partner_user] }.compact.uniq
       reasons = Eligibility.reasons(users)
-      ids = users.map(&:id)
 
-      browsers =
-        Link.where(active_user_id: ids).where.not(active_token_id: nil).group(:active_user_id).count
-      last_switched = Link.where(active_user_id: ids).group(:active_user_id).maximum(:switched_at)
+      # Which accounts each browser holds, in use or not.
+      held = Hash.new { |hash, key| hash[key] = Set.new }
+      Link
+        .where.not(active_token_id: nil)
+        .pluck(:active_token_id, :active_user_id, :dormant_user_id)
+        .each { |token_id, active_id, dormant_id| held[token_id] << active_id << dormant_id }
+
+      # A switch writes switched_at on the row it switched through, whose two
+      # accounts are the link it crossed.
+      last_switched = {}
+      Link
+        .where.not(switched_at: nil)
+        .group(:active_user_id, :dormant_user_id)
+        .maximum(:switched_at)
+        .each do |(a, b), at|
+          key = [a, b].sort
+          last_switched[key] = [last_switched[key], at].compact.max
+        end
 
       {
         enabled: DiscourseDualLogin.enabled?,
         local_logins: DiscourseDualLogin.local_logins?,
+        max_accounts: SiteSetting.dual_login_max_accounts,
         grants:
           grants.map do |grant|
             pair = [grant.user, grant.partner_user]
+            ids = [grant.user_id, grant.partner_user_id]
             {
               id: grant.id,
               users: pair.map { |u| admin_user(u, reasons[u.id]) },
@@ -73,8 +98,8 @@ module DiscourseDualLogin
                 grant.granted_by &&
                   { id: grant.granted_by.id, username: grant.granted_by.username },
               created_at: grant.created_at,
-              browsers: pair.sum { |u| browsers[u.id].to_i },
-              last_switched_at: pair.filter_map { |u| last_switched[u.id] }.max,
+              browsers: held.count { |_token, accounts| ids.all? { |id| accounts.include?(id) } },
+              last_switched_at: last_switched[ids.sort],
             }
           end,
       }

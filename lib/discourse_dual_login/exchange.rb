@@ -1,15 +1,20 @@
 # frozen_string_literal: true
 
 module DiscourseDualLogin
-  # Moves this browser's session from one account of a pair to the other.
+  # Moves this browser's session from the account in use to another account
+  # it holds (a switch), or to a newly added one (a link).
   #
-  # The browser only ever holds core's one `_t` cookie. The account not in use
-  # is kept as a core UserAuthToken of its own whose secret is dropped as soon
-  # as it is made, so nothing can sign a request in with it; the link row binds
-  # it to the token the cookie presents. Every exchange issues brand-new tokens
-  # on both sides and destroys the old ones, so nothing derived from an old
-  # token (shared-session keys, fresh-login marks, push subscriptions) carries
-  # over to the other account.
+  # The browser only ever holds core's one `_t` cookie. Each other account it
+  # holds is kept as a core UserAuthToken of its own whose secret is dropped as
+  # soon as it is made, so nothing can sign a request in with it; its link row
+  # binds it to the token the cookie presents. Every exchange issues brand-new
+  # tokens for the two accounts it moves between and destroys their old ones,
+  # so nothing derived from an old token (shared-session keys, fresh-login
+  # marks, push subscriptions) carries over to the other account.
+  #
+  # Only a direct link counts: the account switched or added to must be linked
+  # by a live grant to the account in use. Links don't chain, so holding A, B
+  # and C with links A–B and B–C never lets A switch straight to C.
   #
   # Two entry points with no defaults. Only `dual_login_link!` can create a
   # link, and only after LinkController#login has recorded that core's own
@@ -40,8 +45,11 @@ module DiscourseDualLogin
       token
     end
 
+    # Every account a browser holds is locked, always in id order, so two
+    # requests touching overlapping sets of accounts never wait on each other
+    # in a circle.
     def lock_dual_login_users!(ids)
-      User.where(id: ids.uniq.sort).order(:id).lock.pluck(:id)
+      User.where(id: ids.uniq.sort).order(:id).lock.pluck(:id).to_set
     end
 
     def log_on_user(user, opts = {}, replay_anonymous_action: false)
@@ -54,7 +62,8 @@ module DiscourseDualLogin
       from_id = current_user.id
 
       User.transaction do
-        lock_dual_login_users!([from_id, to_user_id])
+        held_ids = Link.where(active_token_id: browser_token.id).pluck(:dormant_user_id)
+        locked = lock_dual_login_users!([from_id, to_user_id, *held_ids])
 
         with_authenticated_session do |identity|
           # For an anonymous-mode shadow session core yields the master.
@@ -81,7 +90,7 @@ module DiscourseDualLogin
             raise Error.new(:ip_blocked)
           end
 
-          link, old_dormant = dual_login_existing_link(mode, from_token, from, to)
+          link, old_dormant, others = dual_login_browser_rows(mode, from_token, from, to, locked)
 
           begin
             new_dormant =
@@ -135,6 +144,19 @@ module DiscourseDualLogin
               )
             end
 
+            # The browser's other accounts move to the new cookie token. The
+            # session cap on `from` can null the old one under them; a browser
+            # that lost any of its accounts that way starts over instead.
+            if others.any?
+              moved =
+                Link.where(id: others.map(&:id), active_token_id: from_token.id).update_all(
+                  active_token_id: new_active.id,
+                  active_user_id: to.id,
+                  updated_at: now,
+                )
+              raise Error.new(:not_linked) if moved != others.size
+            end
+
             retire_dual_login_cookie!(from_token)
             from_token.destroy!
             old_dormant&.destroy!
@@ -160,24 +182,32 @@ module DiscourseDualLogin
       end
     end
 
-    # Lock order is users → tokens → link, the same direction as core's
-    # token deletes cascading to the link.
-    def dual_login_existing_link(mode, from_token, from, to)
-      candidate = Link.find_by(active_token_id: from_token.id)
+    # The row for `to` (switch) and the browser's other rows, all locked.
+    # Lock order is users → tokens → links, the same direction as core's token
+    # deletes cascading to a link. `locked` holds the users locked before the
+    # rows were read; a row for anyone else means the browser changed since.
+    def dual_login_browser_rows(mode, from_token, from, to, locked)
+      candidates = Link.where(active_token_id: from_token.id).order(:id).to_a
+      candidate = candidates.find { |l| l.dormant_user_id == to.id }
 
       if mode == :link
-        if candidate
-          if dual_login_link_usable?(candidate)
-            raise Error.new(:already_linked)
-          else
-            Ender.end_links!([candidate], reason: "expired")
-          end
+        if candidate && dual_login_link_usable?(candidate)
+          raise Error.new(:already_linked, username: to.username)
         end
-        return nil, nil
+
+        # Accounts whose session ran out can't be switched to; they don't
+        # count toward the limit and leave before the new one comes in.
+        dead = candidates.reject { |l| dual_login_link_usable?(l) }
+        Ender.end_links!(dead, reason: "expired") if dead.any?
+
+        rows = dual_login_lock_rows!(from_token, from, locked)
+        if rows.size + 1 >= DiscourseDualLogin.browser_limit
+          raise Error.new(:browser_full, count: DiscourseDualLogin.browser_limit)
+        end
+        return nil, nil, rows
       end
 
       raise Error.new(:not_linked) if candidate.nil? || candidate.active_user_id != from.id
-      raise Error.new(:stale) if candidate.dormant_user_id != to.id
 
       old_dormant =
         UserAuthToken.unexpired.lock.find_by(
@@ -187,13 +217,19 @@ module DiscourseDualLogin
         )
       raise Error.new(:not_linked) if old_dormant.nil?
 
-      link = Link.lock.find_by(id: candidate.id)
-      if link.nil? || link.active_token_id != from_token.id ||
-           link.dormant_token_id != old_dormant.id
-        raise Error.new(:not_linked)
-      end
+      rows = dual_login_lock_rows!(from_token, from, locked)
+      link = rows.find { |l| l.id == candidate.id }
+      raise Error.new(:not_linked) if link.nil? || link.dormant_token_id != old_dormant.id
 
-      [link, old_dormant]
+      [link, old_dormant, rows.reject { |l| l.id == link.id }]
+    end
+
+    def dual_login_lock_rows!(from_token, from, locked)
+      rows = Link.where(active_token_id: from_token.id).order(:id).lock.to_a
+      if rows.any? { |l| l.active_user_id != from.id || locked.exclude?(l.dormant_user_id) }
+        raise Error.new(:stale)
+      end
+      rows
     end
 
     def dual_login_link_usable?(link)

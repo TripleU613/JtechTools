@@ -27,8 +27,8 @@ module ::DiscourseDualLogin
         1.minute,
       ).performed!
 
-      partner_id = resolve_dual_login_partner!
-      low, high = [current_user.id, partner_id].sort
+      target_id = resolve_dual_login_target!
+      low, high = [current_user.id, target_id].sort
       RateLimiter.new(
         nil,
         "jtech-dual-login-switch-#{low}-#{high}",
@@ -42,12 +42,13 @@ module ::DiscourseDualLogin
         1.hour,
       ).performed!
 
-      dual_login_switch!(to_user_id: partner_id)
+      dual_login_switch!(to_user_id: target_id)
       render json: success_json
     end
 
-    # Signs this browser out of the account it isn't using. Only removes
-    # access, so it works with the module switch off.
+    # Signs this browser out of one account it holds but isn't using, and of
+    # any it could only reach through that one. Only removes access, so it
+    # works with the module switch off.
     def unlink
       params.require(:user_id)
       browser_token = ensure_dual_login_browser_session!
@@ -58,12 +59,13 @@ module ::DiscourseDualLogin
         1.minute,
       ).performed!
 
-      link = Link.find_by(active_token_id: browser_token.id, active_user_id: current_user.id)
-      raise Error.new(:not_linked) if link.nil?
-      raise Error.new(:stale) if link.dormant_user_id != params[:user_id].to_i
+      rows = Link.where(active_token_id: browser_token.id, active_user_id: current_user.id).to_a
+      raise Error.new(:not_linked) if rows.empty?
+      link = rows.find { |l| l.dormant_user_id == params[:user_id].to_s.to_i }
+      raise Error.new(:stale) if link.nil?
 
       User.transaction do
-        lock_dual_login_users!([link.active_user_id, link.dormant_user_id])
+        lock_dual_login_users!([current_user.id, *rows.map(&:dormant_user_id)])
         with_authenticated_session do |identity|
           raise Discourse::InvalidAccess unless identity.id == current_user.id
 
@@ -76,6 +78,15 @@ module ::DiscourseDualLogin
             target_user: User.find_by(id: link.dormant_user_id),
             ip: request.remote_ip,
           )
+
+          # Only rows whose users are all locked above: a browser that gained
+          # an account since was switched, and its rows left this token.
+          remaining =
+            Link.where(
+              active_token_id: browser_token.id,
+              dormant_user_id: rows.map(&:dormant_user_id),
+            ).to_a
+          Ender.prune!(remaining, log: false)
         end
       end
 
@@ -84,13 +95,15 @@ module ::DiscourseDualLogin
 
     private
 
-    # The partner comes from the admin's grant, never from the request; the
-    # client's user_id only has to agree with it.
-    def resolve_dual_login_partner!
-      partner_id = Grant.partner_id(current_user.id)
-      raise Discourse::NotFound if partner_id.nil?
-      raise Error.new(:stale) if params[:user_id].to_i != partner_id
-      partner_id
+    # Only an account linked directly to this one, by the admin's grant. A
+    # member with no links at all gets the same answer as a disabled module.
+    def resolve_dual_login_target!
+      linked = Grant.linked_ids(current_user.id)
+      raise Discourse::NotFound if linked.empty?
+
+      target_id = params[:user_id].to_s.to_i
+      raise Error.new(:stale) if linked.exclude?(target_id)
+      target_id
     end
   end
 end

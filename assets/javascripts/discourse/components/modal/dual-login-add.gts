@@ -13,9 +13,9 @@ import { SECOND_FACTOR_METHODS } from "discourse/models/user";
 import UntypedDSecondFactorInput from "discourse/ui-kit/d-second-factor-input";
 import { i18n } from "discourse-i18n";
 import type {
+  DualLoginAccount,
   DualLoginAddPayload,
   DualLoginAddResult,
-  DualLoginPartner,
 } from "../../services/dual-login.ts";
 import type DualLoginService from "../../services/dual-login.ts";
 
@@ -32,14 +32,15 @@ const DSecondFactorInput =
 
 interface DualLoginAddSignature {
   Args: {
-    model: { partner: DualLoginPartner };
+    model: { account: DualLoginAccount };
     closeModal: () => void;
   };
 }
 
-// Signs this browser in to the paired account as well. It is core's own
+// Signs this browser in to a linked account as well. It is core's own
 // password login: the same two-factor steps, sent to /jtech-dual-login/link,
-// which always signs in the paired account whatever name the browser holds.
+// which signs in the account with this id, and only if an admin linked it to
+// the one in use, whatever name the browser holds.
 export default class DualLoginAdd extends Component<DualLoginAddSignature> {
   @service declare dualLogin: DualLoginService;
 
@@ -51,8 +52,8 @@ export default class DualLoginAdd extends Component<DualLoginAddSignature> {
   @tracked secondFactorMethod: number = SECOND_FACTOR_METHODS.TOTP;
   @tracked secondFactorToken = "";
 
-  get partner(): DualLoginPartner {
-    return this.args.model.partner;
+  get account(): DualLoginAccount {
+    return this.args.model.account;
   }
 
   get busy(): boolean {
@@ -135,7 +136,10 @@ export default class DualLoginAdd extends Component<DualLoginAddSignature> {
     if (!this.canSubmit) {
       return;
     }
-    const payload: DualLoginAddPayload = { password: this.password };
+    const payload: DualLoginAddPayload = {
+      user_id: this.account.id,
+      password: this.password,
+    };
     if (this.secondFactor) {
       payload.second_factor_token = this.secondFactorToken.trim();
       payload.second_factor_method = this.secondFactorMethod;
@@ -155,6 +159,7 @@ export default class DualLoginAdd extends Component<DualLoginAddSignature> {
       allowed,
       (credential: Record<string, string>) =>
         this.send({
+          user_id: this.account.id,
           password: this.password,
           second_factor_token: credential,
           second_factor_method: SECOND_FACTOR_METHODS.SECURITY_KEY,
@@ -187,7 +192,7 @@ export default class DualLoginAdd extends Component<DualLoginAddSignature> {
 
     if (result.reason === "expired") {
       this.flash = i18n("dual_login.password_expired", {
-        username: this.partner.username,
+        username: this.account.username,
       });
       return;
     }
@@ -204,7 +209,7 @@ export default class DualLoginAdd extends Component<DualLoginAddSignature> {
       @closeModal={{@closeModal}}
       @flash={{this.flash}}
       @flashType="error"
-      @title={{i18n "dual_login.add" username=this.partner.username}}
+      @title={{i18n "dual_login.add" username=this.account.username}}
       class="dual-login-add-modal"
     >
       <:body>
@@ -217,7 +222,7 @@ export default class DualLoginAdd extends Component<DualLoginAddSignature> {
             name="username"
             readonly
             type="text"
-            value={{this.partner.username}}
+            value={{this.account.username}}
           />
 
           {{#if this.secondFactor}}
@@ -268,7 +273,7 @@ export default class DualLoginAdd extends Component<DualLoginAddSignature> {
               {{/if}}
             </div>
           {{else}}
-            <p class="dual-login-add__account">@{{this.partner.username}}</p>
+            <p class="dual-login-add__account">@{{this.account.username}}</p>
             <label class="dual-login-add__label" for="dual-login-add-password">
               {{i18n "dual_login.password"}}
             </label>

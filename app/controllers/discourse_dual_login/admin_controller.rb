@@ -44,7 +44,9 @@ module ::DiscourseDualLogin
       render json: Presenter.admin_index
     end
 
-    # Removal only, so it works with the module off.
+    # Removal only, so it works with the module off. Ends this link and,
+    # in each browser, whatever its account in use can't reach without it;
+    # every other link of both accounts stays.
     def destroy
       grant = Grant.find_by(id: params[:id])
       raise Discourse::NotFound if grant.nil?
@@ -54,7 +56,6 @@ module ::DiscourseDualLogin
         User.where(id: [a_id, b_id].sort).order(:id).lock.pluck(:id)
         raise Discourse::NotFound unless Grant.pair_exists?(a_id, b_id)
 
-        ended = Ender.end_links!(Link.for_pair(a_id, b_id).to_a, reason: nil)
         Grant.delete_pair!(a_id, b_id)
         a, b = User.where(id: [a_id, b_id]).index_by(&:id).values_at(a_id, b_id)
         AuditLog.record!(
@@ -63,9 +64,13 @@ module ::DiscourseDualLogin
           target_user: a,
           first: "#{a&.username} (#{a_id})",
           second: "#{b&.username} (#{b_id})",
-          links_ended: ended,
         )
       end
+
+      # After the commit, with no locks held: each end takes its own users'
+      # locks in id order. Switching across the link already stopped above,
+      # since every switch checks the grant under the same users' locks.
+      Ender.prune_for_users!([a_id, b_id], log: false)
 
       render json: Presenter.admin_index
     end

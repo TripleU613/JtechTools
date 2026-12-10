@@ -4,7 +4,7 @@ import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import type AdminAreaSettingsBaseController from "discourse/admin/controllers/admin-area-settings-base";
 import DualLoginAdmin from "../../../components/dual-login-admin.gts";
 
-// The paired accounts first, then the settings.
+// The linked accounts first, then the settings.
 const JtechToolsDualLogin: TemplateOnlyComponent<{
   Args: { controller: AdminAreaSettingsBaseController };
 }> = <template>

@@ -17,12 +17,12 @@ RSpec.describe DiscourseDualLogin::LinkController do
     pair!(alice, bob)
   end
 
-  it "adds the partner after its full login, keeping the first account as the other half" do
+  it "adds the linked account after its full login, keeping the first account in the browser" do
     sign_in(alice)
     alice_cookie = cookies[:_t]
     alice_token = UserAuthToken.find_by(user_id: alice.id)
 
-    link_to(bob_password)
+    link_to(bob, bob_password)
 
     expect(response.status).to eq(200)
     expect(current_user_id).to eq(bob.id)
@@ -46,7 +46,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
 
   it "doesn't link with a wrong password, and logs the failure" do
     sign_in(alice)
-    link_to("wrong-password-entirely")
+    link_to(bob, "wrong-password-entirely")
 
     expect(response.parsed_body["error"]).to eq(
       I18n.t("login.incorrect_username_email_or_password"),
@@ -56,10 +56,10 @@ RSpec.describe DiscourseDualLogin::LinkController do
     expect(dual_login_log("jtech_dual_login_link_failed").sole.details).to include("password")
   end
 
-  it "never reaches an account other than the partner, whatever login is sent" do
+  it "never reaches an account other than the one asked for, whatever login is sent" do
     sign_in(alice)
     [carol.username, carol.email, "@#{carol.username}", [carol.username]].each do |login|
-      link_to(carol_password, login: login)
+      link_to(bob, carol_password, login: login)
       expect(response.parsed_body["error"]).to eq(
         I18n.t("login.incorrect_username_email_or_password"),
       )
@@ -82,7 +82,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
   it "never signs in another account that core resolved in a rename race" do
     sign_in(alice)
     User.stubs(:find_by_username_or_email).returns(carol)
-    link_to(carol_password)
+    link_to(bob, carol_password)
     User.unstub(:find_by_username_or_email)
 
     expect(response.parsed_body["error"]).to eq(
@@ -103,7 +103,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
 
     it "asks for the second factor, and the password alone links nothing" do
       sign_in(alice)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.parsed_body["totp_enabled"]).to eq(true)
       expect(DiscourseDualLogin::Link.count).to eq(0)
       expect(current_user_id).to eq(alice.id)
@@ -112,6 +112,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
     it "refuses a wrong code and logs it" do
       sign_in(alice)
       link_to(
+        bob,
         bob_password,
         second_factor_token: "000000",
         second_factor_method: UserSecondFactor.methods[:totp],
@@ -125,6 +126,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
     it "links with the right code" do
       sign_in(alice)
       link_to(
+        bob,
         bob_password,
         second_factor_token: ROTP::TOTP.new(totp.data).now,
         second_factor_method: UserSecondFactor.methods[:totp],
@@ -137,6 +139,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
     it "links with a backup code" do
       sign_in(alice)
       link_to(
+        bob,
         bob_password,
         second_factor_token: "iAmValidBackupCode",
         second_factor_method: UserSecondFactor.methods[:backup_codes],
@@ -159,7 +162,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
     before do
       DiscourseWebauthn.stubs(:origin).returns("http://localhost:3000")
       sign_in(alice)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       server_session[
         DiscourseWebauthn.session_challenge_key(bob)
       ] = valid_security_key_challenge_data[:challenge]
@@ -167,6 +170,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
 
     it "links with a valid assertion" do
       link_to(
+        bob,
         bob_password,
         second_factor_token: valid_security_key_auth_post_data,
         second_factor_method: UserSecondFactor.methods[:security_key],
@@ -176,7 +180,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
     end
 
     it "links nothing without one" do
-      link_to(bob_password, second_factor_method: UserSecondFactor.methods[:security_key])
+      link_to(bob, bob_password, second_factor_method: UserSecondFactor.methods[:security_key])
       expect(DiscourseDualLogin::Link.count).to eq(0)
       expect(current_user_id).to eq(alice.id)
     end
@@ -185,19 +189,19 @@ RSpec.describe DiscourseDualLogin::LinkController do
   describe "who can't link" do
     it "gives 404 to a user without a pair, and when the module is off" do
       sign_in(carol)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(404)
       body = response.body
 
       SiteSetting.dual_login_enabled = false
       sign_in(alice)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(404)
       expect(response.body).to eq(body)
     end
 
     it "refuses a visitor" do
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(403)
     end
 
@@ -214,7 +218,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
           bob.update!(moderator: true)
         end
         sign_in(alice)
-        link_to(bob_password)
+        link_to(bob, bob_password)
         expect(response.status).to eq(422)
         expect(response.parsed_body["errors"]).to eq(
           [I18n.t("dual_login.errors.partner_unavailable")],
@@ -226,7 +230,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
     it "tells the caller its own reason" do
       alice.update!(silenced_till: 1.year.from_now)
       sign_in(alice)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(422)
       expect(response.parsed_body["errors"].first).to include(I18n.t("dual_login.reasons.silenced"))
     end
@@ -237,7 +241,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
       alice.update!(trust_level: TrustLevel[1])
       Group.refresh_automatic_groups!
       sign_in_and_switch_to_anonymous_mode(alice)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(403)
       expect(DiscourseDualLogin::Link.count).to eq(0)
       expect(UserAuthToken.where(user_id: bob.id).count).to eq(0)
@@ -247,7 +251,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
       sign_in(admin)
       post "/admin/impersonate.json", params: { username_or_email: alice.username }
       expect(current_user_id).to eq(alice.id)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(403)
       expect(UserAuthToken.where(user_id: bob.id).count).to eq(0)
     end
@@ -300,14 +304,14 @@ RSpec.describe DiscourseDualLogin::LinkController do
       SiteSetting.discourse_connect_secret = "a" * 20
       SiteSetting.enable_discourse_connect = true
       sign_in(alice)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(403)
       expect(DiscourseDualLogin::Link.count).to eq(0)
     end
 
-    it "refuses a browser that is already linked" do
+    it "refuses an account this browser already holds" do
       sign_in_and_link(alice, bob, bob_password)
-      link_to(DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:alice])
+      link_to(alice, DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:alice])
       expect(response.status).to eq(422)
       expect(response.parsed_body.dig("extras", "reason")).to eq("already_linked")
     end
@@ -316,7 +320,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
       sign_in(alice)
       DiscourseDualLogin::Eligibility.stubs(:reason).returns(nil)
       User.any_instance.stubs(:email_confirmed?).returns(false)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.parsed_body["error"]).to eq(I18n.t("dual_login.errors.partner_unavailable"))
       expect(response.body).not_to include(bob.email)
       expect(session["activate_user"]).to be_nil
@@ -330,7 +334,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
       rotated_at: (SiteSetting.maximum_session_age + 1).hours.ago,
     )
 
-    link_to(DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:alice])
+    link_to(alice, DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:alice])
 
     expect(response.status).to eq(200)
     expect(UserAuthToken.exists?(old.dormant_token_id)).to eq(false)
@@ -344,7 +348,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
       DiscourseDualLogin::Error.new(:partner_unavailable),
     )
 
-    link_to(bob_password)
+    link_to(bob, bob_password)
 
     expect(response.status).to eq(422)
     expect(response.headers["Set-Cookie"].to_s).not_to include("_t=")
@@ -356,7 +360,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
   it "refuses a developer-email partner before signing it in" do
     Rails.configuration.stubs(:developer_emails).returns([bob.email])
     sign_in(alice)
-    link_to(bob_password)
+    link_to(bob, bob_password)
     expect(response.status).to eq(422)
     expect(bob.reload.admin).to eq(false)
     expect(UserAuthToken.where(user_id: bob.id).count).to eq(0)
@@ -368,12 +372,94 @@ RSpec.describe DiscourseDualLogin::LinkController do
     DiscourseDualLogin::Eligibility.stubs(:reason).returns(nil)
     Rails.configuration.stubs(:developer_emails).returns([bob.email])
 
-    link_to(bob_password)
+    link_to(bob, bob_password)
 
     expect(response.status).to eq(422)
     expect(bob.reload.admin).to eq(false)
     expect(UserAuthToken.where(user_id: bob.id).count).to eq(0)
     expect(response.headers["Set-Cookie"].to_s).not_to include("_t=")
+  end
+
+  describe "only accounts linked directly to the one in use" do
+    let(:alice_password) { DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:alice] }
+
+    it "refuses an account that isn't linked, exactly as with the feature off" do
+      sign_in(alice)
+      link_to(carol, carol_password)
+      expect(response.status).to eq(404)
+      body = response.body
+
+      SiteSetting.dual_login_enabled = false
+      link_to(bob, bob_password)
+      expect([response.status, response.body]).to eq([404, body])
+
+      expect(UserAuthToken.where(user_id: carol.id).count).to eq(0)
+      expect(DiscourseDualLogin::Link.count).to eq(0)
+      expect(current_user_id).to eq(alice.id)
+    end
+
+    it "holds several accounts, adding each from an account it is linked to" do
+      pair!(alice, carol)
+      sign_in_and_link(alice, bob, bob_password)
+
+      # Bob isn't linked to Carol, so Bob can't add her.
+      link_to(carol, carol_password)
+      expect(response.status).to eq(404)
+      expect(UserAuthToken.where(user_id: carol.id).count).to eq(0)
+
+      switch_to(alice.id)
+      expect(response.status).to eq(200)
+      link_to(carol, carol_password)
+      expect(response.status).to eq(200)
+      expect(current_user_id).to eq(carol.id)
+
+      rows = DiscourseDualLogin::Link.all.to_a
+      expect(rows.map(&:dormant_user_id)).to contain_exactly(alice.id, bob.id)
+      expect(rows.map(&:active_user_id).uniq).to eq([carol.id])
+      expect(rows.map(&:active_token_id).uniq.size).to eq(1)
+      expect(UserAuthToken.find(rows.first.active_token_id).user_id).to eq(carol.id)
+      # Each held account has one session here, none of them with a secret
+      # anyone was given.
+      expect(UserAuthToken.where(user_id: [alice.id, bob.id, carol.id]).count).to eq(3)
+    end
+
+    describe "the browser limit" do
+      before do
+        pair!(alice, carol)
+        SiteSetting.dual_login_max_accounts = 1
+      end
+
+      it "holds at most dual_login_max_accounts + 1 accounts" do
+        sign_in_and_link(alice, bob, bob_password)
+        switch_to(alice.id)
+
+        link_to(carol, carol_password)
+        expect(response.status).to eq(422)
+        expect(response.parsed_body.dig("extras", "reason")).to eq("browser_full")
+        expect(UserAuthToken.where(user_id: carol.id).count).to eq(0)
+        expect(current_user_id).to eq(alice.id)
+
+        delete "/jtech-dual-login/link.json", params: { user_id: bob.id }
+        expect(response.status).to eq(200)
+        link_to(carol, carol_password)
+        expect(response.status).to eq(200)
+        expect(current_user_id).to eq(carol.id)
+      end
+
+      it "doesn't count an account whose session ran out" do
+        sign_in_and_link(alice, bob, bob_password)
+        switch_to(alice.id)
+        link = DiscourseDualLogin::Link.sole
+        UserAuthToken.where(user_id: bob.id).update_all(
+          rotated_at: (SiteSetting.maximum_session_age + 1).hours.ago,
+        )
+
+        link_to(carol, carol_password)
+        expect(response.status).to eq(200)
+        expect(DiscourseDualLogin::Link.exists?(link.id)).to eq(false)
+        expect(DiscourseDualLogin::Link.pluck(:dormant_user_id)).to eq([alice.id])
+      end
+    end
   end
 
   describe "rate limits" do
@@ -383,8 +469,8 @@ RSpec.describe DiscourseDualLogin::LinkController do
       sign_in(alice)
       SiteSetting.max_logins_per_ip_per_minute = 100
       SiteSetting.max_logins_per_ip_per_hour = 100
-      10.times { link_to("wrong-password-entirely") }
-      link_to("wrong-password-entirely")
+      10.times { link_to(bob, "wrong-password-entirely") }
+      link_to(bob, "wrong-password-entirely")
       expect(response.status).to eq(429)
     end
 
@@ -392,7 +478,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
       sign_in(alice)
       SiteSetting.max_logins_per_ip_per_minute = 2
       2.times { post "/session.json", params: { login: carol.username, password: "x" * 10 } }
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(429)
     end
   end
@@ -400,7 +486,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
   it "requires a CSRF token" do
     sign_in(alice)
     ActionController::Base.allow_forgery_protection = true
-    link_to(bob_password)
+    link_to(bob, bob_password)
     expect(response.status).to eq(403)
     expect(DiscourseDualLogin::Link.count).to eq(0)
   ensure

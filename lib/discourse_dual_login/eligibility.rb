@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module DiscourseDualLogin
-  # Who can be in a pair. Every check returns why not, or nil. There is no
-  # setting to loosen any of it: a staff account in a pair would let a member's
+  # Who can be linked. Every check returns why not, or nil. There is no
+  # setting to loosen any of it: a staff account in a link would let a member's
   # browser session become a staff session without the staff login checks.
   module Eligibility
     REASONS = %i[

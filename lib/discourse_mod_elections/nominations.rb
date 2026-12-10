@@ -30,12 +30,11 @@ module DiscourseModElections
     def self.run!(user, election, statement)
       election.with_lock do
         reason = Eligibility.run_blocked_reason(user, election)
-raise Error.new(reason) if reason
-partner_id = Pairs.partner_id(user.id)
-if partner_id && Pairs.partner_running?(partner_id, election)
-  raise Error.new(:linked_account_running)
-end
-candidate = election.candidates.find_or_initialize_by(user_id: user.id)
+        raise Error.new(reason) if reason
+        if Pairs.linked_running?(Pairs.linked_ids(user.id), election)
+          raise Error.new(:linked_account_running)
+        end
+        candidate = election.candidates.find_or_initialize_by(user_id: user.id)
         candidate.status = :running
         candidate.statement = clean(statement)
         save!(candidate)
@@ -115,11 +114,10 @@ candidate = election.candidates.find_or_initialize_by(user_id: user.id)
         .change_in!(:unfinished) do
           raise Error.new(:not_found) unless candidate.reload.disqualified?
           # Back on, they'd only come off again at the next check.
-raise Error.new(:cannot_run) if Eligibility.cannot_stay([candidate]).any?
-partner_id = Pairs.partner_id(candidate.user_id)
-if partner_id && Pairs.partner_running?(partner_id, candidate.election)
-  raise Error.new(:linked_account_running)
-end
+          raise Error.new(:cannot_run) if Eligibility.cannot_stay([candidate]).any?
+          if Pairs.linked_running?(Pairs.linked_ids(candidate.user_id), candidate.election)
+            raise Error.new(:linked_account_running)
+          end
           candidate.update!(status: :running, disqualified_reason: nil, disqualified_by: nil)
         end
       StaffLog.log(

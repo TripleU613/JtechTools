@@ -1,14 +1,22 @@
-// Dual login — the switch under the user menu's tabs, the "Second account"
-// preference and the admin tab. Core colour variables only.
+// Dual login — the switches under the user menu's tabs, the "Linked
+// accounts" preference and the admin tab. Core colour variables only.
 
 // ── User menu ─────────────────────────────────────────────────────────────
 .user-menu .menu-tabs-container .dual-login-switch {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
   width: 100%;
-  padding: 0.5em 0;
+  padding: 0.25em 0;
   border-top: 1px solid var(--primary-low);
+
+  &__account {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    padding: 0.25em 0;
+  }
 
   .avatar {
     width: 1.75em;
@@ -18,11 +26,21 @@
 
 // ── Preferences ───────────────────────────────────────────────────────────
 .dual-login-preferences {
+  &__row + &__row {
+    margin-top: 1em;
+  }
+
   &__account {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5em;
     align-items: center;
     margin-bottom: 0.5em;
+  }
+
+  &__signed-in {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
   }
 
   &__actions {
@@ -30,6 +48,15 @@
     flex-wrap: wrap;
     gap: 0.5em;
   }
+
+  &__full {
+    margin: 1em 0 0;
+    color: var(--primary-medium);
+  }
+}
+
+.dual-login-accounts__account + .dual-login-accounts__account {
+  margin-inline-start: 0.5em;
 }
 
 .dual-login-add {
@@ -87,7 +114,13 @@
     }
   }
 
-  &__pairs {
+  &__limit {
+    margin: 0.5em 0 0;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__links {
     width: 100%;
 
     td {

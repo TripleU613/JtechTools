@@ -1,29 +1,33 @@
 # frozen_string_literal: true
 
 module DiscourseModElections
-  # Accounts an admin paired for dual login are one person: one ballot and
-  # one candidacy between them. This holds while the pair exists, whatever
-  # the dual login switch says, because refusing a second vote is the safe
-  # direction.
+  # Two accounts an admin linked directly for dual login are one person: no
+  # ballot or candidacy for both, and neither ranks the other. Only direct
+  # links count. Two accounts that are each linked to a third (a personal
+  # account each, sharing a work account) are still two people. This holds
+  # while the link exists, whatever the dual login switch says, because
+  # refusing a second vote is the safe direction.
   module Pairs
-    def self.partner_id(user_id)
-      ::DiscourseDualLogin::Grant.partner_id(user_id)
+    def self.linked_ids(user_id)
+      ::DiscourseDualLogin::Grant.linked_ids(user_id)
     end
 
     # Call under the election's lock.
-    def self.partner_voted?(partner_id, election)
-      Ballot.counted.where(election_id: election.id, user_id: partner_id).exists?
+    def self.linked_voted?(linked_ids, election)
+      return false if linked_ids.empty?
+      Ballot.counted.where(election_id: election.id, user_id: linked_ids).exists?
     end
 
     # Call under the election's lock.
-    def self.partner_running?(partner_id, election)
-      Candidate.running.where(election_id: election.id, user_id: partner_id).exists?
+    def self.linked_running?(linked_ids, election)
+      return false if linked_ids.empty?
+      Candidate.running.where(election_id: election.id, user_id: linked_ids).exists?
     end
 
-    # Before two accounts are paired, with both users locked. Running and
+    # Before two accounts are linked, with both users locked. Running and
     # voting lock only the election, so the unfinished elections are locked
     # here too (users → elections, the only order anything takes them in):
-    # otherwise a ballot cast while the pair is being made would be missed by
+    # otherwise a ballot cast while the link is being made would be missed by
     # both checks.
     def self.pairing_conflict(a_id, b_id)
       ids = Election.unfinished.order(:id).lock.pluck(:id)
