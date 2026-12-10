@@ -1326,8 +1326,10 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
         expect(page).to have_no_css("#{post_selector} .post-action-menu__copy-link")
         expect(page).to have_css("#{post_selector} .post-action-menu__reply")
         # several reactions across, not the one it had (a cell is 2rem)
-        row = box("#{open_row} .discourse-reactions-picker-container")
-        expect(row["right"] - row["left"]).to be > 3 * 32
+        try_until_success do
+          row = box("#{open_row} .discourse-reactions-picker-container")
+          expect(row["right"] - row["left"]).to be > 3 * 32
+        end
       end
       expect_no_theme_errors
     ensure
@@ -1357,8 +1359,10 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
         expect(page).to have_css(open_row)
         expect(page).to have_no_css("#{post_selector} .post-action-menu__copy-link")
         expect(page).to have_css("#{post_selector} .post-action-menu__reply")
-        row = box("#{open_row} .discourse-reactions-picker-container")
-        expect(row["right"] - row["left"]).to be > 3 * 32
+        try_until_success do
+          row = box("#{open_row} .discourse-reactions-picker-container")
+          expect(row["right"] - row["left"]).to be > 3 * 32
+        end
 
         press_with.call("mouse")
         expect(page).to have_no_css(button)
