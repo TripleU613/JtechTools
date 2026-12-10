@@ -275,7 +275,7 @@ RSpec.describe "Dumbcourse post staff actions" do
     def start_selecting
       visit_topic
       wait_until_ready
-      press(:f2)
+      press(:F2)
       pick("Select posts…")
       expect(page).to have_css("html.selecting")
     end
@@ -292,7 +292,7 @@ RSpec.describe "Dumbcourse post staff actions" do
         start_selecting
         select_post(2)
         select_post(3)
-        press(:f2)
+        press(:F2)
         expect(page).to have_css(".sheet-title", text: "2 posts selected")
         pick("Move to a new topic…")
         answer("Kyocera battery life")
@@ -312,7 +312,7 @@ RSpec.describe "Dumbcourse post staff actions" do
         start_selecting
         select_post(2)
         select_post(3)
-        press(:f2)
+        press(:F2)
         pick("Merge into one post")
         find(".dialog [data-ok]").click
         expect(page).to have_css(".toast", text: "Posts merged.")
@@ -326,7 +326,7 @@ RSpec.describe "Dumbcourse post staff actions" do
       phone do
         start_selecting
         select_post(3)
-        press(:f2)
+        press(:F2)
         pick("Delete selected")
         find(".dialog [data-ok]").click
         expect(page).to have_css(".toast", text: "Deleted.")

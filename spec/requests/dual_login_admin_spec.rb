@@ -105,9 +105,7 @@ RSpec.describe DiscourseDualLogin::AdminController do
     sign_in(admin)
     get "/jtech-dual-login/admin.json"
     rows =
-      response.parsed_body["grants"].to_h do |grant|
-        [grant["users"].map { |u| u["id"] }.sort, grant]
-      end
+      response.parsed_body["grants"].index_by { |grant| grant["users"].map { |u| u["id"] }.sort }
     with_bob = rows[[alice.id, bob.id].sort]
     with_carol = rows[[alice.id, carol.id].sort]
     expect(with_bob["browsers"]).to eq(1)

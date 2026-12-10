@@ -81,15 +81,22 @@ end
 # Table name: jtech_dual_login_grants
 #
 #  id              :bigint           not null, primary key
-#  user_id         :integer          not null
-#  partner_user_id :integer          not null
-#  granted_by_id   :integer
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
+#  granted_by_id   :integer
+#  partner_user_id :integer          not null
+#  user_id         :integer          not null
 #
 # Indexes
 #
-#  idx_jtech_dual_login_grants_mirror_key             (partner_user_id,user_id) UNIQUE
-#  idx_jtech_dual_login_grants_pair                   (user_id,partner_user_id) UNIQUE
-#  index_jtech_dual_login_grants_on_granted_by_id     (granted_by_id)
+#  idx_jtech_dual_login_grants_mirror_key          (partner_user_id,user_id) UNIQUE
+#  idx_jtech_dual_login_grants_pair                (user_id,partner_user_id) UNIQUE
+#  index_jtech_dual_login_grants_on_granted_by_id  (granted_by_id)
+#
+# Foreign Keys
+#
+#  fk_jtech_dual_login_grants_mirror  ([user_id, partner_user_id] => jtech_dual_login_grants[partner_user_id, user_id]) ON DELETE => cascade DEFERRABLE INITIALLY DEFERRED
+#  fk_rails_...                       (granted_by_id => users.id) ON DELETE => nullify
+#  fk_rails_...                       (partner_user_id => users.id) ON DELETE => cascade
+#  fk_rails_...                       (user_id => users.id) ON DELETE => cascade
 #

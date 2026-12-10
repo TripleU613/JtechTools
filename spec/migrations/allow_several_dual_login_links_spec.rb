@@ -25,6 +25,12 @@ RSpec.describe AllowSeveralDualLoginLinks, type: :request do
     sign_in_and_link(alice, bob, dual_login_password(:bob))
     link = DiscourseDualLogin::Link.sole
 
+    # Flush the deferred mirror FK triggers queued by pair! inside this
+    # example's transaction so Postgres allows CREATE INDEX on grants.
+    conn = ActiveRecord::Base.connection
+    conn.execute("SET CONSTRAINTS fk_jtech_dual_login_grants_mirror IMMEDIATE")
+    conn.execute("SET CONSTRAINTS fk_jtech_dual_login_grants_mirror DEFERRED")
+
     described_class.new.up
 
     expect(index_names(:jtech_dual_login_grants)).not_to include(

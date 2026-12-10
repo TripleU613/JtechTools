@@ -88,11 +88,22 @@ RSpec.shared_context "jtech theme" do
   def expect_no_theme_errors
     expect(page).to have_no_css(".broken-theme-alert-banner")
     errors =
-      $playwright_logger.logs.select do |log|
+      $system_browser_logger.logs.select do |log|
         log[:level] == "error" &&
           (log[:source] == "pageerror-api" || log[:message].include?("THEME #{jtech_theme.id}"))
       end
     expect(errors.map { |e| e[:message] }).to eq([])
+  end
+
+  def emulate_media(color_scheme: nil, reduced_motion: nil, forced_colors: nil, media: nil)
+    features = []
+    features << { name: "prefers-color-scheme", value: color_scheme } if color_scheme
+    features << { name: "prefers-reduced-motion", value: reduced_motion } if reduced_motion
+    features << { name: "forced-colors", value: forced_colors } if forced_colors
+    params = {}
+    params[:media] = media if media
+    params[:features] = features if features.any?
+    page.driver.with_browser_page { |bp| bp.command("Emulation.setEmulatedMedia", params) }
   end
 
   def visit_and_check(path, *selectors, name:)

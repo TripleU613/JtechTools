@@ -40,14 +40,14 @@ end
 # Table name: jtech_dual_login_links
 #
 #  id               :bigint           not null, primary key
-#  active_token_id  :integer
-#  active_user_id   :integer          not null
-#  dormant_token_id :integer          not null
-#  dormant_user_id  :integer          not null
 #  linked_at        :datetime         not null
 #  switched_at      :datetime
 #  created_at       :datetime         not null
 #  updated_at       :datetime         not null
+#  active_token_id  :integer
+#  active_user_id   :integer          not null
+#  dormant_token_id :integer          not null
+#  dormant_user_id  :integer          not null
 #
 # Indexes
 #
@@ -55,4 +55,11 @@ end
 #  index_jtech_dual_login_links_on_active_user_id    (active_user_id)
 #  index_jtech_dual_login_links_on_dormant_token_id  (dormant_token_id) UNIQUE
 #  index_jtech_dual_login_links_on_dormant_user_id   (dormant_user_id)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (active_token_id => user_auth_tokens.id) ON DELETE => nullify
+#  fk_rails_...  (active_user_id => users.id) ON DELETE => cascade
+#  fk_rails_...  (dormant_token_id => user_auth_tokens.id) ON DELETE => cascade
+#  fk_rails_...  (dormant_user_id => users.id) ON DELETE => cascade
 #

@@ -580,7 +580,7 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
     JS
     expect(sizes.uniq.size).to eq(1)
 
-    page.driver.with_playwright_page { |pw| pw.emulate_media(colorScheme: "dark") }
+    emulate_media(color_scheme: "dark")
     visit("/u/#{member.username}/activity")
     expect(page).to have_css(".user-main .about.collapsed-info .details")
     fill = page.evaluate_script(<<~JS)
@@ -972,7 +972,7 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
     JS
     try_until_success { expect(page.evaluate_script(drawn)).to eq(true) }
 
-    page.driver.with_playwright_page { |pw| pw.emulate_media(reducedMotion: "reduce") }
+    emulate_media(reduced_motion: "reduce")
     visit("/latest")
     expect(page).to have_css(".jt-hero__planet[data-jt-planet='still']")
 
