@@ -1,0 +1,112 @@
+// Dual login — the switch under the user menu's tabs, the "Second account"
+// preference and the admin tab. Core colour variables only.
+
+// ── User menu ─────────────────────────────────────────────────────────────
+.user-menu .menu-tabs-container .dual-login-switch {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: 0.5em 0;
+  border-top: 1px solid var(--primary-low);
+
+  .avatar {
+    width: 1.75em;
+    height: 1.75em;
+  }
+}
+
+// ── Preferences ───────────────────────────────────────────────────────────
+.dual-login-preferences {
+  &__account {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+    margin-bottom: 0.5em;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+}
+
+.dual-login-add {
+  &__account {
+    font-weight: bold;
+  }
+
+  &__label {
+    display: block;
+    margin-bottom: 0.25em;
+  }
+
+  &__password {
+    width: 100%;
+  }
+
+  &__methods {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 0.75em;
+  }
+}
+
+// ── Admin tab ─────────────────────────────────────────────────────────────
+.dual-login-admin {
+  margin-bottom: 1.5em;
+
+  &__notice {
+    padding: 0.75em 1em;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
+    background: var(--primary-very-low);
+  }
+
+  &__card {
+    margin: 1em 0;
+    padding: 1em 1.25em;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius-large, var(--d-border-radius));
+
+    h3 {
+      margin: 0 0 0.5em;
+    }
+  }
+
+  &__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: center;
+
+    .user-chooser {
+      min-width: 14em;
+    }
+  }
+
+  &__pairs {
+    width: 100%;
+
+    td {
+      vertical-align: top;
+    }
+  }
+
+  &__user + &__user {
+    margin-top: 0.25em;
+  }
+
+  &__cant-use {
+    display: block;
+    color: var(--danger);
+    font-size: var(--font-down-1);
+  }
+
+  &__log {
+    margin: 0.75em 0 0;
+    font-size: var(--font-down-1);
+  }
+}

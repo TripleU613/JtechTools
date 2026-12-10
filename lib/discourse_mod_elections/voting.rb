@@ -15,6 +15,10 @@ module DiscourseModElections
         running = election.candidates.running.pluck(:id, :user_id).to_h
         raise Error.new(:invalid_ballot) unless ids.all? { |id| running.key?(id) }
         raise Error.new(:self_vote) if ids.any? { |id| running[id] == user.id }
+        if (partner_id = Pairs.partner_id(user.id))
+          raise Error.new(:self_vote) if ids.any? { |id| running[id] == partner_id }
+          raise Error.new(:linked_account_voted) if Pairs.partner_voted?(partner_id, election)
+        end
 
         ballot = Ballot.find_or_initialize_by(election_id: election.id, user_id: user.id)
         ballot.update!(ranking: ids, weight: voter.weight, ip_address: ip_address)
@@ -59,6 +63,10 @@ module DiscourseModElections
 
     def self.restore!(ballot, actor)
       with_ballots_open(ballot.election) do
+        partner_id = Pairs.partner_id(ballot.user_id)
+        if partner_id && Pairs.partner_voted?(partner_id, ballot.election)
+          raise Error.new(:linked_account_voted)
+        end
         ballot.update!(voided_at: nil, voided_by: nil, void_reason: nil)
       end
       StaffLog.log(

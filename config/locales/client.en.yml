@@ -832,6 +832,32 @@ en:
         ineligible: You can't run any more, so you're off the ballot.
         seat_filled: A seat opened up and the count gave it to you.
         schedule_blocked: The next scheduled election can't start while this one is unfinished.
+    dual_login:
+      switch_to: "Switch to @%{username}"
+      add: "Add @%{username}"
+      log_out_of: "Log out of @%{username}"
+      second_account: Second account
+      signed_in: "Signed in to @%{username} in this browser"
+      password: Password
+      sign_in: Sign in
+      use_security_key: Use security key
+      password_expired: "@%{username}'s password has expired. Reset it, then add the account again."
+      admin:
+        title: Dual login
+        off: Dual login is off. Turn it on in the settings below.
+        pair: Pair accounts
+        pair_button: Pair
+        unpair: Unpair
+        unpair_confirm: "Unpair @%{first} and @%{second}? Browsers signed in to both are signed out of the one they aren't using. The account in use stays signed in; to sign an account out everywhere, use Log out on its admin page."
+        accounts: Accounts
+        paired_by: Paired by
+        date: Date
+        browsers: Browsers
+        last_switch: Last switch
+        activity_log: Activity is in the staff action log
+        cant_use: "Can't be used: %{reason}"
+        local_logins_off: "Dual login needs local logins. It does nothing while DiscourseConnect is on."
+        none: No paired accounts.
     jtech_tools:
       admin:
         # Tab labels on the /admin/plugins/jtech-tools config page.
@@ -851,6 +877,7 @@ en:
           market_accounts: Market accounts
           ads: Ads
           reaction_levels: Reaction levels
+          dual_login: Dual login
           all_settings: All settings
   admin_js:
     admin:
@@ -873,6 +900,13 @@ en:
             mod_whisper_made_public: "make whisper public"
             mod_user_slow_mode_set: "set slow mode"
             mod_user_slow_mode_lifted: "lift slow mode"
+            jtech_dual_login_grant: "pair accounts for dual login"
+            jtech_dual_login_revoke: "unpair dual login accounts"
+            jtech_dual_login_link: "add second account"
+            jtech_dual_login_link_failed: "fail to add second account"
+            jtech_dual_login_switch: "switch account"
+            jtech_dual_login_unlink: "log out of second account"
+            jtech_dual_login_end: "end dual login"
       mod_elections:
         "off": Mod elections are off. Turn them on in the settings below.
         schedule:
@@ -1073,6 +1107,7 @@ en:
           jtech_reqpm: Jtech — REQ-PM
           jtech_listing_format: Jtech — Listing format
           jtech_mod_elections: Jtech — Mod elections
+          jtech_dual_login: Jtech — Dual login
         # Dropdown labels for the plugin's translatable enum settings.
         reqpm:
           setup_prompt:

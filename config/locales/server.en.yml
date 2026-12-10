@@ -221,6 +221,16 @@ en:
       below. Use separate domains from the forum's own domain so member sites
       stay isolated from forum cookies and email reputation.
 
+    dual_login_enabled: Let accounts an admin has paired (Admin → Plugins →
+      Jtech Tools → Dual login) stay signed in to both accounts in one
+      browser and switch between them from the user menu. Adding the second
+      account takes that account's own password and two-factor code, with
+      the same limits as a normal login. Staff, suspended, silenced, staged,
+      inactive and anonymous accounts can't be paired. Turning this off stops
+      switching at once and signs every browser out of the account it wasn't
+      using. Needs local logins, so it does nothing while DiscourseConnect is
+      on.
+
     gtscribe_enabled: Add a dictation microphone button to the composer toolbar
       powered by a gtscribe-server WebSocket relay. Audio is sent from the
       browser to your relay and from there to Google's speech service.
@@ -1444,6 +1454,35 @@ en:
       not_found: That code isn't valid or has expired.
       busy: Couldn't create a code just now. Please try again.
 
+  dual_login:
+    errors:
+      disabled: "That page doesn't exist."
+      not_linked: "This browser isn't signed in to another account. Reload the page."
+      stale: "You switched accounts in another tab. Reload the page."
+      already_linked: "This browser is already signed in to both accounts."
+      already_paired: "@%{username} is already paired with another account."
+      same_user: "Pick two different accounts."
+      ineligible: "@%{username} can't use dual login: %{reason}."
+      partner_unavailable: "That account can't be added right now."
+      local_logins_off: "Dual login needs local logins, which are turned off on this site."
+      ip_blocked: "You can't switch accounts from this network."
+      module_off: "Dual login is off. Turn it on in the settings below first."
+      both_voted: "Both accounts have voted in an election that's still open. Set one ballot aside first, then pair them."
+      both_running: "Both accounts are running in an open election. Disqualify one first, then pair them."
+    reasons:
+      missing: "the account doesn't exist"
+      bot: "it's a bot or the system account"
+      staff: "it's a staff account"
+      developer: "it's a developer account"
+      staged: "it's a staged account"
+      inactive: "it isn't activated"
+      unconfirmed: "its email isn't confirmed"
+      not_approved: "it isn't approved yet"
+      suspended: "it's suspended"
+      silenced: "it's silenced"
+      anonymous: "it's an anonymous-mode account"
+      anonymized: "it's been anonymized"
+
   discourse_mod_categories:
     slow_mode:
       too_soon: "You're in slow mode. You can post again in %{time_left}."
@@ -1619,6 +1658,8 @@ en:
       empty_ballot: "Rank at least one candidate."
       invalid_ballot: "The ballot has changed. Reload the page and try again."
       self_vote: "You can't vote for yourself."
+      linked_account_voted: "Your other account has already voted in this election."
+      linked_account_running: "Your other account is already running in this election."
       reason_required: "Give a reason. Only admins see it, in this tab and the staff log."
       finished: "This election is already over."
       not_closed: "Voting hasn't closed yet."

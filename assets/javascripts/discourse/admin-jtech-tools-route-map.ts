@@ -26,5 +26,6 @@ export default {
     this.route("jtech-tools-market-accounts", { path: "market-accounts" });
     this.route("jtech-tools-ads", { path: "ads" });
     this.route("jtech-tools-reaction-levels", { path: "reaction-levels" });
+    this.route("jtech-tools-dual-login", { path: "dual-login" });
   },
 };

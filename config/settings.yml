@@ -2044,3 +2044,11 @@ jtech_gtscribe:
     secret: true
     depends_on:
       - "gtscribe_enabled"
+
+# ───────────────────────────────────────────────────────────────────────────
+# Jtech — Dual login (lib/discourse_dual_login, docs/features/dual-login.md)
+# ───────────────────────────────────────────────────────────────────────────
+jtech_dual_login:
+  dual_login_enabled:
+    default: false
+    client: false

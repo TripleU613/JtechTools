@@ -86,6 +86,10 @@ const LINKS: AdminNavLink[] = [
     route: "adminPlugins.show.jtech-tools-reaction-levels",
   },
   {
+    label: "jtech_tools.admin.tabs.dual_login",
+    route: "adminPlugins.show.jtech-tools-dual-login",
+  },
+  {
     label: "jtech_tools.admin.tabs.all_settings",
     route: "adminPlugins.show.settings",
   },
