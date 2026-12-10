@@ -1041,7 +1041,7 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
 
       # stock Discourse's look, Font Awesome icons and all: the page reloads
       # to swap the icons
-      pick("Discourse")
+      wait_for_reload { pick("Discourse") }
       expect(page).to have_css("html.jt-vanilla")
       try_until_success do
         expect(page.evaluate_script(body_background)).to eq("rgb(255, 255, 255)")

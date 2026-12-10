@@ -116,7 +116,7 @@ RSpec.describe "Dumbcourse user staff actions" do
       find("#cTitle").fill_in(with: "About your posts in Classifieds")
       find("#cText").fill_in(with: "Please keep listings to one per phone.")
       find("[data-c=send]").click
-      expect(page).to have_css(".toast", text: "Message sent.")
+      expect(page).to have_css(".toast", text: "Message sent.", visible: :all)
     end
     expect(UserWarning.exists?(user_id: bob.id, created_by_id: moderator.id)).to eq(true)
   end
