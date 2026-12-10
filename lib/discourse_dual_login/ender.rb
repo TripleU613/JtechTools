@@ -105,7 +105,7 @@ module DiscourseDualLogin
     end
 
     def self.end_reason(link, usable, reasons)
-      return "expired" unless usable.include?(link.id)
+      return "expired" if usable.exclude?(link.id)
       reason = reasons[link.active_user_id] || reasons[link.dormant_user_id]
       reason ? "ineligible:#{reason}" : "no_grant"
     end

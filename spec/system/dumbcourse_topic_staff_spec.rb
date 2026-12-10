@@ -46,7 +46,7 @@ RSpec.describe "Dumbcourse topic staff actions" do
   def open_topic_menu
     visit "/dumb/t/#{topic.slug}/#{topic.id}"
     wait_until_ready
-    press(:f2)
+    press(:F2)
     expect(page).to have_css(".sheet-heading", text: /moderation/i)
   end
 
@@ -217,7 +217,7 @@ RSpec.describe "Dumbcourse topic staff actions" do
       open_topic_menu
       pick("Select posts…")
       expect(page).to have_css("html.selecting")
-      press(:f2)
+      press(:F2)
       pick("Done selecting")
       expect(page).to have_no_css("html.selecting")
     end
@@ -381,7 +381,7 @@ RSpec.describe "Dumbcourse topic staff actions" do
     phone do
       visit "/dumb/t/#{topic.slug}/#{topic.id}"
       wait_until_ready
-      press(:f2)
+      press(:F2)
       expect(page).to have_css(".sheet-item", text: "Copy link")
       expect(page).to have_no_css(".sheet-heading", text: /moderation/i)
       expect(page).to have_no_css(".sheet-item", text: "Set timer…")

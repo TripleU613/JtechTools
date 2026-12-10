@@ -256,7 +256,7 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
     sign_in(member)
     visit(topic.relative_url)
     find("html.rtl #topic-footer-buttons .create .d-icon-reply", match: :first).hover
-    page.driver.with_playwright_page { |pw| pw.mouse.down }
+    page.driver.with_browser_page { |bp| bp.mouse.down }
     transform = page.evaluate_script(<<~JS)
       getComputedStyle(document.querySelector("#topic-footer-buttons .create .d-icon-reply")).transform
     JS
@@ -375,14 +375,14 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
     scale = "getComputedStyle(document.querySelector(#{row.to_json})).scale"
 
     # pressed and held; let go elsewhere, so it doesn't open the topic
-    page.driver.with_playwright_page do |pw|
-      pw.mouse.move(x, y)
-      pw.mouse.down
+    page.driver.with_browser_page do |bp|
+      bp.mouse.move(x, y)
+      bp.mouse.down
     end
     try_until_success { expect(page.evaluate_script(scale)).to eq("0.985") }
-    page.driver.with_playwright_page do |pw|
-      pw.mouse.move(1, 1)
-      pw.mouse.up
+    page.driver.with_browser_page do |bp|
+      bp.mouse.move(1, 1)
+      bp.mouse.up
     end
     try_until_success { expect(page.evaluate_script(scale)).to eq("none") }
 

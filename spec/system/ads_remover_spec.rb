@@ -73,8 +73,8 @@ RSpec.describe "Ads against the ad remover extension", if: ENV["JTECH_AD_REMOVER
       })();
     JS
 
-    page.driver.with_playwright_page do |pw|
-      ([shim] + js).each { |script| pw.add_init_script(script: script) }
+    page.driver.with_browser_page do |bp|
+      ([shim] + js).each { |script| bp.add_init_script(script: script) }
     end
   end
 

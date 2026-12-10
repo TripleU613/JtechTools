@@ -131,7 +131,7 @@ RSpec.describe "Ads in the welcome area" do
   # The fallback's root is closed; in these specs every root is opened, so
   # they can look inside
   def open_shadow_roots
-    page.driver.with_playwright_page { |pw| pw.add_init_script(script: <<~JS) }
+    page.driver.with_browser_page { |bp| bp.add_init_script(script: <<~JS) }
         const attachShadow = Element.prototype.attachShadow;
         Element.prototype.attachShadow = function (options) {
           return attachShadow.call(this, { ...options, mode: "open" });
@@ -233,8 +233,8 @@ RSpec.describe "Ads in the welcome area" do
     ].to_json
 
     outside = []
-    page.driver.with_playwright_page do |pw|
-      pw.on(
+    page.driver.with_browser_page do |bp|
+      bp.on(
         "request",
         ->(request) { outside << request.url unless request.url.start_with?(Discourse.base_url) },
       )

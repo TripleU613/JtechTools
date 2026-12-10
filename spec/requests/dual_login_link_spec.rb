@@ -73,7 +73,7 @@ RSpec.describe DiscourseDualLogin::LinkController do
   it "forces the partner's name before any of core's callbacks run" do
     filters =
       described_class._process_action_callbacks.select { |c| c.kind == :before }.map(&:filter)
-    first = filters.index(:dual_login_force_partner)
+    first = filters.index(:dual_login_force_target)
     %i[check_local_login_allowed rate_limit_login verify_authenticity_token].each do |core|
       expect(first).to be < filters.index(core), core.to_s
     end
