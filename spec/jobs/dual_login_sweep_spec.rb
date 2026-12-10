@@ -5,6 +5,7 @@ require "rails_helper"
 RSpec.describe Jobs::DualLoginSweep do
   fab!(:alice) { dual_login_user(:alice) }
   fab!(:bob) { dual_login_user(:bob) }
+  fab!(:carol) { dual_login_user(:carol) }
 
   before do
     enable_dual_login!
@@ -24,8 +25,66 @@ RSpec.describe Jobs::DualLoginSweep do
     )
   end
 
+  # One browser using `active` and holding each of `held`.
+  def make_browser(active, *held)
+    token = UserAuthToken.generate!(user_id: active.id)
+    held.map do |user|
+      DiscourseDualLogin::Link.create!(
+        active_token_id: token.id,
+        active_user_id: active.id,
+        dormant_token_id: UserAuthToken.generate!(user_id: user.id).id,
+        dormant_user_id: user.id,
+        linked_at: Time.zone.now,
+      )
+    end
+  end
+
   def sweep
     described_class.new.execute({})
+  end
+
+  describe "a browser holding several accounts" do
+    it "ends only the account whose session ran out" do
+      pair!(bob, carol)
+      to_alice, to_carol = make_browser(bob, alice, carol)
+      UserAuthToken.where(id: to_alice.dormant_token_id).update_all(
+        rotated_at: (SiteSetting.maximum_session_age + 1).hours.ago,
+      )
+      sweep
+      expect(DiscourseDualLogin::Link.pluck(:id)).to eq([to_carol.id])
+      expect(dual_login_log("jtech_dual_login_end").sole.details).to include("expired")
+    end
+
+    it "ends what was only reachable through a revoked link, and keeps the rest" do
+      pair!(bob, carol)
+      to_bob, to_carol = make_browser(alice, bob, carol)
+      other_browser = make_browser(bob, carol)
+      DiscourseDualLogin::Grant.delete_pair!(alice.id, bob.id)
+
+      sweep
+
+      expect(DiscourseDualLogin::Link.exists?(to_bob.id)).to eq(false)
+      expect(DiscourseDualLogin::Link.exists?(to_carol.id)).to eq(false)
+      expect(DiscourseDualLogin::Link.pluck(:id)).to eq(other_browser.map(&:id))
+      expect(dual_login_log("jtech_dual_login_end").count).to eq(2)
+    end
+
+    it "ends everything when the account in use can't use dual login" do
+      pair!(bob, carol)
+      make_browser(bob, alice, carol)
+      bob.update!(silenced_till: 1.year.from_now)
+      sweep
+      expect(DiscourseDualLogin::Link.count).to eq(0)
+    end
+
+    it "ends everything in a browser that signed out" do
+      pair!(bob, carol)
+      rows = make_browser(bob, alice, carol)
+      UserAuthToken.find(rows.first.active_token_id).destroy!
+      sweep
+      expect(DiscourseDualLogin::Link.count).to eq(0)
+      expect(UserAuthToken.where(user_id: [alice.id, carol.id]).count).to eq(0)
+    end
   end
 
   it "keeps healthy links" do

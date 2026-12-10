@@ -13,17 +13,21 @@ export const DUAL_LOGIN_SWITCHED_AT_KEY = "jtech-dual-login-switched-at";
 
 // ── Payloads (lib/discourse_dual_login/presenter.rb) ────────────────────
 
-export interface DualLoginPartner {
+// An account an admin linked directly to the one in use.
+export interface DualLoginAccount {
   id: number;
   username: string;
   name?: string | null;
   avatar_template: string;
+  // This browser is signed in to it too, so it can switch to it.
+  signed_in: boolean;
 }
 
 export interface DualLoginState {
-  partner: DualLoginPartner;
-  // This browser is signed in to the partner too.
-  linked: boolean;
+  accounts: DualLoginAccount[];
+  // The most accounts this browser holds at once, the one in use included.
+  browser_limit: number;
+  browser_full: boolean;
 }
 
 export type DualLoginCurrentUser = User & {
@@ -46,6 +50,7 @@ export interface DualLoginAddResult {
 }
 
 export interface DualLoginAddPayload {
+  user_id: number;
   password: string;
   second_factor_token?: string | Record<string, string>;
   second_factor_method?: number;
@@ -63,8 +68,8 @@ export function readSwitchedAt(): number {
   }
 }
 
-// Switching, adding and removing the second account of this browser. The
-// server decides who the partner is; the id sent only has to agree with it.
+// Switching to, adding and removing the accounts this browser holds. The
+// server only accepts an account an admin linked directly to the one in use.
 export default class DualLoginService extends Service {
   @tracked busy = false;
 
@@ -82,7 +87,7 @@ export default class DualLoginService extends Service {
 
   // Core's login answer comes back as is: the modal handles a wrong
   // password or a second-factor step itself. Thrown errors (rate limits,
-  // a revoked pair) are handled here.
+  // a revoked link, a full browser) are handled here.
   async addAccount(
     payload: DualLoginAddPayload
   ): Promise<DualLoginAddResult | null> {

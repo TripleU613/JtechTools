@@ -2,8 +2,9 @@
 
 require "rails_helper"
 
-# Accounts paired for dual login are one person in an election: one ballot
-# and one candidacy between them.
+# Two accounts linked directly for dual login are one person in an election:
+# they can't both vote or both run, and neither ranks the other. Accounts
+# linked only through a third account are separate people.
 RSpec.describe DiscourseModElections::Pairs do
   fab!(:admin)
   fab!(:moderator) do
@@ -17,6 +18,7 @@ RSpec.describe DiscourseModElections::Pairs do
   fab!(:alice) { member }
   fab!(:bob) { member }
   fab!(:other) { member }
+  fab!(:carol) { member }
 
   def member
     Fabricate(
@@ -65,7 +67,7 @@ RSpec.describe DiscourseModElections::Pairs do
 
     before { next_phase(election) }
 
-    it "refuses the partner's ballot once one account has voted" do
+    it "refuses a linked account's ballot once one account has voted" do
       pair!(alice, bob)
       voting.cast!(alice, election, [candidate.id])
       expect(reason_for { voting.cast!(bob, election, [candidate.id]) }).to eq(
@@ -73,7 +75,7 @@ RSpec.describe DiscourseModElections::Pairs do
       )
     end
 
-    it "does not restore a ballot while the partner holds a live one" do
+    it "does not restore a ballot while a linked account holds a live one" do
       voting.cast!(alice, election, [candidate.id])
       voting.cast!(bob, election, [candidate.id])
       next_phase(election)
@@ -87,17 +89,17 @@ RSpec.describe DiscourseModElections::Pairs do
       expect(reason_for { voting.restore!(ballot.reload, admin) }).to be_nil
     end
 
-    it "treats ranking the partner as voting for yourself" do
+    it "treats ranking a linked account as voting for yourself" do
       pair!(alice, other)
       expect(reason_for { voting.cast!(alice, election, [candidate.id]) }).to eq(:self_vote)
     end
 
-    it "leaves accounts without a pair alone" do
+    it "leaves accounts without links alone" do
       voting.cast!(alice, election, [candidate.id])
       expect(reason_for { voting.cast!(bob, election, [candidate.id]) }).to be_nil
     end
 
-    it "holds while the pair exists even with dual login switched off" do
+    it "holds while the link exists even with dual login switched off" do
       pair!(alice, bob)
       SiteSetting.dual_login_enabled = false
       voting.cast!(alice, election, [candidate.id])
@@ -106,7 +108,26 @@ RSpec.describe DiscourseModElections::Pairs do
       )
     end
 
-    it "does not pair two accounts that both hold live ballots" do
+    it "checks every link of an account" do
+      pair!(alice, bob)
+      pair!(alice, carol)
+      voting.cast!(carol, election, [candidate.id])
+      expect(reason_for { voting.cast!(alice, election, [candidate.id]) }).to eq(
+        :linked_account_voted,
+      )
+    end
+
+    it "counts two accounts linked only through a shared one as two people" do
+      pair!(alice, bob)
+      pair!(carol, bob)
+      voting.cast!(alice, election, [candidate.id])
+      expect(reason_for { voting.cast!(carol, election, [candidate.id]) }).to be_nil
+      expect(reason_for { voting.cast!(bob, election, [candidate.id]) }).to eq(
+        :linked_account_voted,
+      )
+    end
+
+    it "does not link two accounts that both hold live ballots" do
       voting.cast!(alice, election, [candidate.id])
       voting.cast!(bob, election, [candidate.id])
       expect { pair!(alice, bob) }.to raise_error(DiscourseDualLogin::Error) { |e|
@@ -119,13 +140,13 @@ RSpec.describe DiscourseModElections::Pairs do
   describe "running" do
     let!(:election) { start_election }
 
-    it "refuses the partner's candidacy while the other runs" do
+    it "refuses a linked account's candidacy while the other runs" do
       pair!(alice, bob)
       nominations.run!(alice, election, "")
       expect(reason_for { nominations.run!(bob, election, "") }).to eq(:linked_account_running)
     end
 
-    it "does not reinstate the partner while the other runs" do
+    it "does not reinstate a linked account while the other runs" do
       nominations.run!(alice, election, "")
       bob_candidate = nominations.run!(bob, election, "")
       nominations.disqualify!(bob_candidate, "Same person", admin)
@@ -136,7 +157,21 @@ RSpec.describe DiscourseModElections::Pairs do
       )
     end
 
-    it "does not pair two accounts that are both running" do
+    it "lets two accounts linked only through a shared one both run, and rank each other" do
+      pair!(alice, bob)
+      pair!(carol, bob)
+      nominations.run!(alice, election, "")
+      expect(reason_for { nominations.run!(carol, election, "") }).to be_nil
+      expect(reason_for { nominations.run!(bob, election, "") }).to eq(:linked_account_running)
+
+      next_phase(election)
+      alice_candidate = election.candidates.find_by(user: alice)
+      carol_candidate = election.candidates.find_by(user: carol)
+      expect(reason_for { voting.cast!(carol, election, [alice_candidate.id]) }).to be_nil
+      expect(reason_for { voting.cast!(bob, election, [carol_candidate.id]) }).to eq(:self_vote)
+    end
+
+    it "does not link two accounts that are both running" do
       nominations.run!(alice, election, "")
       nominations.run!(bob, election, "")
       expect { pair!(alice, bob) }.to raise_error(DiscourseDualLogin::Error) { |e|
@@ -145,7 +180,7 @@ RSpec.describe DiscourseModElections::Pairs do
     end
   end
 
-  it "locks the unfinished elections while pairing" do
+  it "locks the unfinished elections while linking" do
     election = start_election
     queries = track_sql_queries { pair!(alice, bob) }
     expect(queries.join("\n")).to match(/FROM "jtech_elections".*FOR UPDATE/m)

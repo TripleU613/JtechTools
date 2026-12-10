@@ -15,11 +15,11 @@ RSpec.describe DiscourseDualLogin::AdminController do
     post "/jtech-dual-login/admin/grants.json", params: { usernames: [a.username, b.username] }
   end
 
-  it "lets an admin pair, list and unpair, and logs both for admins only" do
+  it "lets an admin link, list and unlink, and logs both for admins only" do
     sign_in(admin)
     create_pair(alice, bob)
     expect(response.status).to eq(200)
-    expect(DiscourseDualLogin::Grant.partner_id(alice.id)).to eq(bob.id)
+    expect(DiscourseDualLogin::Grant.linked_ids(alice.id)).to eq([bob.id])
 
     get "/jtech-dual-login/admin.json"
     grant = response.parsed_body["grants"].sole
@@ -57,7 +57,7 @@ RSpec.describe DiscourseDualLogin::AdminController do
     expect(DiscourseDualLogin::Grant.count).to eq(2)
   end
 
-  it "refuses ineligible accounts, the same account twice and an account already paired" do
+  it "refuses ineligible accounts, the same account twice and the same link twice" do
     sign_in(admin)
     create_pair(alice, moderator)
     expect(response.status).to eq(422)
@@ -72,9 +72,48 @@ RSpec.describe DiscourseDualLogin::AdminController do
 
     bob.update!(silenced_till: nil)
     create_pair(alice, bob)
-    create_pair(carol, bob)
+    expect(response.status).to eq(200)
+    create_pair(bob, alice)
     expect(response.status).to eq(422)
-    expect(response.parsed_body.dig("extras", "reason")).to eq("already_paired")
+    expect(response.parsed_body.dig("extras", "reason")).to eq("already_linked_accounts")
+  end
+
+  it "links an account to several others, up to dual_login_max_accounts" do
+    SiteSetting.dual_login_max_accounts = 2
+    sign_in(admin)
+    create_pair(alice, bob)
+    create_pair(carol, bob)
+    expect(response.status).to eq(200)
+    expect(DiscourseDualLogin::Grant.linked_ids(bob.id)).to contain_exactly(alice.id, carol.id)
+    expect(response.parsed_body["max_accounts"]).to eq(2)
+    expect(response.parsed_body["grants"].size).to eq(2)
+
+    dave = dual_login_user(:dave)
+    create_pair(dave, bob)
+    expect(response.status).to eq(422)
+    expect(response.parsed_body.dig("extras", "reason")).to eq("too_many_links")
+    expect(response.parsed_body["errors"].first).to include(bob.username)
+    expect(DiscourseDualLogin::Grant.linked_ids(dave.id)).to be_empty
+  end
+
+  it "counts, per link, the browsers holding both of its accounts" do
+    pair!(alice, bob)
+    pair!(alice, carol)
+    sign_in_and_link(alice, bob, DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:bob])
+    switch_to(alice.id)
+
+    sign_in(admin)
+    get "/jtech-dual-login/admin.json"
+    rows =
+      response.parsed_body["grants"].to_h do |grant|
+        [grant["users"].map { |u| u["id"] }.sort, grant]
+      end
+    with_bob = rows[[alice.id, bob.id].sort]
+    with_carol = rows[[alice.id, carol.id].sort]
+    expect(with_bob["browsers"]).to eq(1)
+    expect(with_bob["last_switched_at"]).to be_present
+    expect(with_carol["browsers"]).to eq(0)
+    expect(with_carol["last_switched_at"]).to be_nil
   end
 
   it "does not pair while the module is off, but still lists and unpairs" do
@@ -89,7 +128,7 @@ RSpec.describe DiscourseDualLogin::AdminController do
     expect(DiscourseDualLogin::Grant.count).to eq(0)
   end
 
-  it "ends every browser link of the pair on unpair and leaves the sessions in use" do
+  it "ends every browser link of the pair on unlink and leaves the sessions in use" do
     pair!(alice, bob)
     sign_in_and_link(alice, bob, DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:bob])
     bob_cookie = cookies[:_t]
@@ -104,14 +143,18 @@ RSpec.describe DiscourseDualLogin::AdminController do
     expect(current_user_id).to eq(bob.id)
   end
 
-  it "ends the pair when an account is anonymized" do
+  it "ends every link of an account that is anonymized, and no one else's" do
     pair!(alice, bob)
-    UserAnonymizer.make_anonymous(bob, admin)
-    expect(DiscourseDualLogin::Grant.count).to eq(0)
+    pair!(alice, carol)
+    pair!(carol, dual_login_user(:dave))
+    UserAnonymizer.make_anonymous(alice, admin)
+    expect(DiscourseDualLogin::Grant.where(user_id: alice.id).count).to eq(0)
+    expect(DiscourseDualLogin::Grant.where(partner_user_id: alice.id).count).to eq(0)
+    expect(DiscourseDualLogin::Grant.count).to eq(2)
     expect(dual_login_log("jtech_dual_login_end").last.details).to include("anonymized")
   end
 
-  it "lists pairs with a fixed number of queries" do
+  it "lists links with a fixed number of queries" do
     sign_in(admin)
     pair!(alice, bob)
     get "/jtech-dual-login/admin.json"

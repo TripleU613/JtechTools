@@ -2,8 +2,8 @@
 
 require "rails_helper"
 
-# Only the signed-in owner, in a browser session, and admins ever learn who
-# is paired with whom.
+# Only admins, and the account in use in a browser session (about its own
+# direct links), ever learn which accounts are linked.
 RSpec.describe "Dual login privacy" do
   fab!(:admin)
   fab!(:moderator)
@@ -21,17 +21,35 @@ RSpec.describe "Dual login privacy" do
     response.parsed_body.dig("current_user", "jtech_dual_login")
   end
 
-  it "shows the owner the partner, linked only in the linked browser" do
+  it "shows the account in use its linked accounts, signed in only in the browser that added them" do
     sign_in(alice)
-    expect(dual_field).to include("partner" => include("id" => bob.id), "linked" => false)
+    expect(dual_field["accounts"]).to contain_exactly(include("id" => bob.id, "signed_in" => false))
+    expect(dual_field).to include("browser_limit" => 6, "browser_full" => false)
 
-    link_to(DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:bob])
-    expect(dual_field).to include("partner" => include("id" => alice.id), "linked" => true)
+    link_to(bob, DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:bob])
+    expect(dual_field["accounts"]).to contain_exactly(
+      include("id" => alice.id, "signed_in" => true),
+    )
 
     UserAuthToken.where(id: DiscourseDualLogin::Link.sole.dormant_token_id).update_all(
       rotated_at: (SiteSetting.maximum_session_age + 1).hours.ago,
     )
-    expect(dual_field["linked"]).to eq(false)
+    expect(dual_field["accounts"].sole["signed_in"]).to eq(false)
+  end
+
+  it "never shows the links of a linked account" do
+    pair!(bob, carol)
+    sign_in(alice)
+    expect(dual_field["accounts"].map { |a| a["id"] }).to eq([bob.id])
+    expect(response.body).not_to include(carol.username)
+  end
+
+  it "leaves out a linked account that can't use dual login, without saying why" do
+    pair!(alice, carol)
+    carol.update!(silenced_till: 1.year.from_now)
+    sign_in(alice)
+    expect(dual_field["accounts"].map { |a| a["id"] }).to eq([bob.id])
+    expect(response.body).not_to include(carol.username)
   end
 
   it "shows nothing to a user without a pair, with the module off, or while impersonated" do
@@ -70,7 +88,7 @@ RSpec.describe "Dual login privacy" do
     expect(response.parsed_body.dig("current_user", "jtech_dual_login")).to be_nil
   end
 
-  it "never mentions the partner in public user data" do
+  it "never mentions linked accounts in public user data" do
     [carol, moderator, nil].each do |viewer|
       viewer ? sign_in(viewer) : delete("/session/#{carol.username}.json")
       ["/u/#{alice.username}.json", "/u/#{alice.username}/card.json"].each do |path|
@@ -81,17 +99,20 @@ RSpec.describe "Dual login privacy" do
     end
   end
 
-  it "shows the partner on the admin user page to admins only" do
+  it "lists every linked account on the admin user page, to admins only" do
+    pair!(alice, carol)
     sign_in(admin)
     get "/admin/users/#{alice.id}.json"
-    expect(response.parsed_body.dig("jtech_dual_login_partner", "id")).to eq(bob.id)
+    expect(
+      response.parsed_body["jtech_dual_login_accounts"].map { |a| a["id"] },
+    ).to contain_exactly(bob.id, carol.id)
 
     sign_in(moderator)
     get "/admin/users/#{alice.id}.json"
-    expect(response.parsed_body).not_to have_key("jtech_dual_login_partner")
+    expect(response.parsed_body).not_to have_key("jtech_dual_login_accounts")
   end
 
-  it "answers a user without a pair exactly as a disabled module" do
+  it "answers a user without links exactly as a disabled module" do
     sign_in(carol)
     post "/jtech-dual-login/switch.json", params: { user_id: alice.id }
     no_pair = [response.status, response.body]
@@ -105,7 +126,7 @@ RSpec.describe "Dual login privacy" do
   it "publishes nothing and sends no email when linking" do
     sign_in(alice)
     messages =
-      MessageBus.track_publish { link_to(DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:bob]) }
+      MessageBus.track_publish { link_to(bob, DualLoginSpecHelpers::DUAL_LOGIN_PASSWORDS[:bob]) }
     expect(messages.map(&:channel).grep(%r{/logout})).to be_empty
     expect(Jobs::UserEmail.jobs.size).to eq(0)
     expect(Jobs::SuspiciousLogin.jobs.size).to eq(0)

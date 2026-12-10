@@ -90,7 +90,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(UserAuthToken.pluck(:id).sort).to eq(tokens)
     end
 
-    it "gives 409 for a user_id that isn't the partner, without touching that account" do
+    it "gives 409 for an account not linked to the one in use, and leaves it alone" do
       linked_browser
       switch_to(carol.id)
       expect(response.status).to eq(409)
@@ -117,7 +117,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(current_user_id).to eq(bob.id)
     end
 
-    it "refuses when the partner's dormant token went in core's session cap" do
+    it "refuses when the other account's dormant token went in core's session cap" do
       link = linked_browser
       DiscourseDualLogin::Link.where(id: link.id).update_all(updated_at: Time.zone.now)
       UserAuthToken.where(id: link.dormant_token_id).update_all(rotated_at: 1.hour.ago)
@@ -130,15 +130,15 @@ RSpec.describe DiscourseDualLogin::AccountsController do
     end
 
     {
-      "the pair is revoked" => ->(a, b) { DiscourseDualLogin::Grant.delete_pair!(a.id, b.id) },
+      "the link is revoked" => ->(a, b) { DiscourseDualLogin::Grant.delete_pair!(a.id, b.id) },
       "the module is off" => ->(_a, _b) { SiteSetting.dual_login_enabled = false },
       "local logins are off" => ->(_a, _b) { SiteSetting.enable_local_logins = false },
-      "the partner is suspended" => ->(a, _b) do
+      "the other account is suspended" => ->(a, _b) do
         a.update!(suspended_till: 1.year.from_now, suspended_at: Time.zone.now)
       end,
-      "the partner is silenced" => ->(a, _b) { a.update!(silenced_till: 1.year.from_now) },
-      "the partner is made a moderator" => ->(a, _b) { a.update!(moderator: true) },
-      "the partner is deactivated" => ->(a, _b) { a.update!(active: false) },
+      "the other account is silenced" => ->(a, _b) { a.update!(silenced_till: 1.year.from_now) },
+      "the other account is made a moderator" => ->(a, _b) { a.update!(moderator: true) },
+      "the other account is deactivated" => ->(a, _b) { a.update!(active: false) },
       "the current account is silenced" => ->(_a, b) { b.update!(silenced_till: 1.year.from_now) },
       "the dormant token is past maximum_session_age" => ->(a, _b) do
         UserAuthToken.where(user_id: a.id).update_all(
@@ -163,7 +163,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(response.status).to eq(404)
     end
 
-    it "refuses after the partner is anonymized" do
+    it "refuses after the other account is anonymized" do
       linked_browser
       UserAnonymizer.make_anonymous(alice, admin)
       switch_to(alice.id)
@@ -171,7 +171,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(DiscourseDualLogin::Grant.count).to eq(0)
     end
 
-    it "ends the link when the partner changes its password or logs out everywhere" do
+    it "ends the link when the other account changes its password or logs out everywhere" do
       linked_browser
       alice.reload.update!(password: "A-whole-new-password-77!")
       expect(DiscourseDualLogin::Link.count).to eq(0)
@@ -180,7 +180,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(current_user_id).to eq(bob.id)
 
       sign_in(alice)
-      link_to(bob_password)
+      link_to(bob, bob_password)
       expect(response.status).to eq(200)
       # Now Bob is in use and Alice dormant: Alice logging out everywhere
       # ends the link, and Bob stays signed in alone.
@@ -191,7 +191,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(response.status).to eq(404)
     end
 
-    it "leaves nothing that reaches the partner when the browser logs out" do
+    it "leaves nothing that reaches the other account when the browser logs out" do
       link = linked_browser
       delete "/session/#{bob.username}.json"
       expect(link.reload.active_token_id).to be_nil
@@ -202,7 +202,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(UserAuthToken.exists?(link.dormant_token_id)).to eq(false)
     end
 
-    it "refuses an admin impersonating a paired account" do
+    it "refuses an admin impersonating a linked account" do
       sign_in(admin)
       post "/admin/impersonate.json", params: { username_or_email: bob.username }
       switch_to(alice.id)
@@ -237,7 +237,7 @@ RSpec.describe DiscourseDualLogin::AccountsController do
       expect(response.status).to eq(403)
     end
 
-    it "refuses an anonymous-mode session of a paired account" do
+    it "refuses an anonymous-mode session of a linked account" do
       SiteSetting.allow_anonymous_mode = true
       SiteSetting.anonymous_posting_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
       bob.update!(trust_level: TrustLevel[1])

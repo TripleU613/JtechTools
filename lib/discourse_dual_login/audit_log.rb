@@ -2,7 +2,7 @@
 
 module DiscourseDualLogin
   # Core's staff action log. custom_staff entries are admin-only in core, so
-  # moderators never see who is paired. Never records a password or token.
+  # moderators never see who is linked. Never records a password or token.
   module AuditLog
     def self.record!(type, acting_user:, target_user:, ip: nil, **details)
       UserHistory.create!(

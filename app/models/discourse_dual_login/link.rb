@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 module ::DiscourseDualLogin
-  # One browser signed in to both accounts of a pair. The browser's cookie
-  # holds the active token; the dormant token belongs to the other account and
-  # its secret was never given to anyone, so it can't sign a request in.
+  # One account a browser holds besides the one it is using. Every row of a
+  # browser shares its cookie token (active_token_id) and the account in use;
+  # the dormant token belongs to the held account and its secret was never
+  # given to anyone, so it can't sign a request in.
   class Link < ActiveRecord::Base
     self.table_name = "jtech_dual_login_links"
 
@@ -15,10 +16,21 @@ module ::DiscourseDualLogin
     scope :for_pair,
           ->(a_id, b_id) { where(active_user_id: [a_id, b_id], dormant_user_id: [a_id, b_id]) }
 
-    # A link that can still be switched: its dormant token is one core still
-    # accepts. Like any login, it lasts core's maximum_session_age; each
-    # switch issues a fresh one, so the clock restarts whenever the person
-    # leaves that account.
+    # Every row of each browser that holds one of these accounts, in use or
+    # not, and rows already cut off from their browser by a log-out.
+    scope :browsers_holding,
+          ->(user_ids) do
+            ids = Array(user_ids)
+            touching = where(active_user_id: ids).or(where(dormant_user_id: ids))
+            where(
+              active_token_id: touching.where.not(active_token_id: nil).select(:active_token_id),
+            ).or(touching.where(active_token_id: nil))
+          end
+
+    # A row whose account can still be switched to: its dormant token is one
+    # core still accepts. Like any login, it lasts core's
+    # maximum_session_age; each switch issues a fresh one, so the clock
+    # restarts whenever the person leaves that account.
     scope :usable, -> { where(dormant_token_id: UserAuthToken.unexpired.select(:id)) }
   end
 end
@@ -39,7 +51,7 @@ end
 #
 # Indexes
 #
-#  index_jtech_dual_login_links_on_active_token_id   (active_token_id) UNIQUE
+#  idx_jtech_dual_login_links_browser_account        (active_token_id,dormant_user_id) UNIQUE
 #  index_jtech_dual_login_links_on_active_user_id    (active_user_id)
 #  index_jtech_dual_login_links_on_dormant_token_id  (dormant_token_id) UNIQUE
 #  index_jtech_dual_login_links_on_dormant_user_id   (dormant_user_id)

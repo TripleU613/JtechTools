@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 module ::DiscourseDualLogin
-  # An admin's pairing of two accounts, stored as two mirrored rows so either
-  # account finds its partner with one indexed lookup.
+  # An admin's link between two accounts, stored as two mirrored rows so
+  # either account finds the accounts it is linked to with one indexed lookup.
+  # Links don't chain: A–B and A–C never link B to C.
   class Grant < ActiveRecord::Base
     self.table_name = "jtech_dual_login_grants"
 
@@ -10,16 +11,17 @@ module ::DiscourseDualLogin
     belongs_to :partner_user, class_name: "User"
     belongs_to :granted_by, class_name: "User", optional: true
 
-    def self.partner_id(user_id)
-      where(user_id: user_id).pick(:partner_user_id)
+    def self.linked_ids(user_id)
+      where(user_id: user_id).order(:partner_user_id).pluck(:partner_user_id)
     end
 
     def self.pair_exists?(a_id, b_id)
       where(user_id: a_id, partner_user_id: b_id).exists?
     end
 
-    # Call with both users' rows locked (id order). The caller's eligibility
-    # check ran before the locks, so it runs again on rows read under them.
+    # Call with both users' rows locked (id order), so two grants for the
+    # same account can't both pass the limit. The caller's eligibility check
+    # ran before the locks, so it runs again on rows read under them.
     def self.create_pair!(a, b, by:)
       raise Error.new(:same_user) if a.id == b.id
 
@@ -29,11 +31,23 @@ module ::DiscourseDualLogin
         raise Error.new(:ineligible, username: user.username, reason: reason) if reason
       end
 
+      if pair_exists?(a.id, b.id)
+        raise Error.new(:already_linked_accounts, first: a.username, second: b.username)
+      end
+
+      max = SiteSetting.dual_login_max_accounts
+      counts = where(user_id: [a.id, b.id]).group(:user_id).count
+      [a, b].each do |user|
+        if counts[user.id].to_i >= max
+          raise Error.new(:too_many_links, username: user.username, count: max)
+        end
+      end
+
       conflict = ::DiscourseModElections::Pairs.pairing_conflict(a.id, b.id)
       raise Error.new(conflict) if conflict
 
       # A savepoint, so a unique violation leaves the caller's transaction
-      # usable for the lookup below.
+      # usable.
       transaction(requires_new: true) do
         now = Time.zone.now
         rows =
@@ -49,12 +63,15 @@ module ::DiscourseDualLogin
         insert_all!(rows)
       end
     rescue ActiveRecord::RecordNotUnique
-      taken = where(user_id: [a.id, b.id]).pick(:user_id)
-      raise Error.new(:already_paired, username: (taken == b.id ? b : a).username)
+      raise Error.new(:already_linked_accounts, first: a.username, second: b.username)
     end
 
     def self.delete_pair!(a_id, b_id)
       where(user_id: [a_id, b_id], partner_user_id: [a_id, b_id]).delete_all
+    end
+
+    def self.delete_all_for!(user_id)
+      where(user_id: user_id).or(where(partner_user_id: user_id)).delete_all
     end
   end
 end
@@ -73,7 +90,6 @@ end
 # Indexes
 #
 #  idx_jtech_dual_login_grants_mirror_key             (partner_user_id,user_id) UNIQUE
+#  idx_jtech_dual_login_grants_pair                   (user_id,partner_user_id) UNIQUE
 #  index_jtech_dual_login_grants_on_granted_by_id     (granted_by_id)
-#  index_jtech_dual_login_grants_on_partner_user_id   (partner_user_id) UNIQUE
-#  index_jtech_dual_login_grants_on_user_id           (user_id) UNIQUE
 #

@@ -21,7 +21,7 @@ const BASE = "/jtech-dual-login/admin";
 
 // ── Payload (DiscourseDualLogin::Presenter.admin_index) ─────────────────
 
-interface PairUser {
+interface LinkUser {
   id: number;
   username: string;
   name?: string | null;
@@ -30,9 +30,10 @@ interface PairUser {
   cant_use: string | null;
 }
 
-interface Pair {
+// One link: two accounts. An account in several links shows in several rows.
+interface Link {
   id: number;
-  users: [PairUser, PairUser];
+  users: [LinkUser, LinkUser];
   granted_by: { id: number; username: string } | null;
   created_at: string;
   browsers: number;
@@ -42,7 +43,9 @@ interface Pair {
 interface AdminIndex {
   enabled: boolean;
   local_logins: boolean;
-  grants: Pair[];
+  // The most accounts one account can be linked to.
+  max_accounts: number;
+  grants: Link[];
 }
 
 interface UserChooserSignature {
@@ -56,9 +59,9 @@ interface UserChooserSignature {
 const UserChooser =
   UntypedUserChooser as unknown as ComponentLike<UserChooserSignature>;
 
-// The Dual login tab: pair two accounts so their owner can be signed in to
-// both in one browser, and unpair them. What paired users do with it is in
-// the staff action log.
+// The Dual login tab: link two accounts so whoever holds both can be signed
+// in to both in one browser, and unlink them. Links don't chain. What linked
+// users do with it is in the staff action log.
 export default class DualLoginAdmin extends Component {
   @service declare dialog: DialogService;
 
@@ -70,7 +73,7 @@ export default class DualLoginAdmin extends Component {
 
   logUrl = getURL("/admin/logs/staff_action_logs");
 
-  userUrl = (user: PairUser): string =>
+  userUrl = (user: LinkUser): string =>
     getURL(`/admin/users/${user.id}/${encodeURIComponent(user.username)}`);
 
   date = (value: string | null): string => (value ? longDate(value) : "—");
@@ -80,7 +83,7 @@ export default class DualLoginAdmin extends Component {
     this.load();
   }
 
-  get canPair(): boolean {
+  get canLink(): boolean {
     return (
       !this.busy &&
       !!this.index?.enabled &&
@@ -111,8 +114,8 @@ export default class DualLoginAdmin extends Component {
   }
 
   @action
-  async pair() {
-    if (!this.canPair) {
+  async link() {
+    if (!this.canLink) {
       return;
     }
     this.busy = true;
@@ -131,20 +134,20 @@ export default class DualLoginAdmin extends Component {
   }
 
   @action
-  unpair(pair: Pair) {
+  unlink(link: Link) {
     this.dialog.yesNoConfirm({
-      message: i18n("dual_login.admin.unpair_confirm", {
-        first: pair.users[0].username,
-        second: pair.users[1].username,
+      message: i18n("dual_login.admin.unlink_confirm", {
+        first: link.users[0].username,
+        second: link.users[1].username,
       }),
-      didConfirm: () => this.destroyPair(pair),
+      didConfirm: () => this.destroyLink(link),
     });
   }
 
-  async destroyPair(pair: Pair) {
+  async destroyLink(link: Link) {
     this.busy = true;
     try {
-      this.index = (await ajax(`${BASE}/grants/${pair.id}`, {
+      this.index = (await ajax(`${BASE}/grants/${link.id}`, {
         type: "DELETE",
       })) as AdminIndex;
     } catch (error) {
@@ -170,7 +173,7 @@ export default class DualLoginAdmin extends Component {
           {{/unless}}
 
           <section class="dual-login-admin__card">
-            <h3>{{i18n "dual_login.admin.pair"}}</h3>
+            <h3>{{i18n "dual_login.admin.link"}}</h3>
             <div class="dual-login-admin__form">
               <UserChooser
                 class="dual-login-admin__first"
@@ -185,21 +188,25 @@ export default class DualLoginAdmin extends Component {
                 @value={{this.second}}
               />
               <DButton
-                @action={{this.pair}}
-                @disabled={{not this.canPair}}
-                @label="dual_login.admin.pair_button"
-                class="btn-primary dual-login-admin__pair"
+                @action={{this.link}}
+                @disabled={{not this.canLink}}
+                @label="dual_login.admin.link_button"
+                class="btn-primary dual-login-admin__link"
               />
             </div>
+            <p class="dual-login-admin__limit">{{i18n
+                "dual_login.admin.limit"
+                count=this.index.max_accounts
+              }}</p>
           </section>
 
           <section class="dual-login-admin__card">
             {{#if this.index.grants.length}}
-              <table class="dual-login-admin__pairs">
+              <table class="dual-login-admin__links">
                 <thead>
                   <tr>
                     <th>{{i18n "dual_login.admin.accounts"}}</th>
-                    <th>{{i18n "dual_login.admin.paired_by"}}</th>
+                    <th>{{i18n "dual_login.admin.linked_by"}}</th>
                     <th>{{i18n "dual_login.admin.date"}}</th>
                     <th>{{i18n "dual_login.admin.browsers"}}</th>
                     <th>{{i18n "dual_login.admin.last_switch"}}</th>
@@ -207,10 +214,10 @@ export default class DualLoginAdmin extends Component {
                   </tr>
                 </thead>
                 <tbody>
-                  {{#each this.index.grants as |pair|}}
-                    <tr class="dual-login-admin__pair-row">
+                  {{#each this.index.grants as |link|}}
+                    <tr class="dual-login-admin__link-row">
                       <td>
-                        {{#each pair.users as |user|}}
+                        {{#each link.users as |user|}}
                           <div class="dual-login-admin__user">
                             <a href={{this.userUrl user}}>
                               {{avatar user imageSize="tiny"}}
@@ -226,21 +233,21 @@ export default class DualLoginAdmin extends Component {
                         {{/each}}
                       </td>
                       <td>
-                        {{#if pair.granted_by}}
-                          @{{pair.granted_by.username}}
+                        {{#if link.granted_by}}
+                          @{{link.granted_by.username}}
                         {{else}}
                           —
                         {{/if}}
                       </td>
-                      <td>{{this.date pair.created_at}}</td>
-                      <td>{{pair.browsers}}</td>
-                      <td>{{this.date pair.last_switched_at}}</td>
+                      <td>{{this.date link.created_at}}</td>
+                      <td>{{link.browsers}}</td>
+                      <td>{{this.date link.last_switched_at}}</td>
                       <td>
                         <DButton
-                          @action={{fn this.unpair pair}}
+                          @action={{fn this.unlink link}}
                           @disabled={{this.busy}}
-                          @label="dual_login.admin.unpair"
-                          class="btn-danger dual-login-admin__unpair"
+                          @label="dual_login.admin.unlink"
+                          class="btn-danger dual-login-admin__unlink"
                         />
                       </td>
                     </tr>
