@@ -280,7 +280,11 @@ const AUDIO_EXTENSIONS = new Set([
   "opus",
   "aac",
 ]);
-const DRAFT_KEY = "disteleplus-draft";
+// One draft per account: after a dual-login switch, the other account must
+// not be offered what this one typed.
+const DRAFT_KEY_PREFIX = "disteleplus-draft-";
+// Before drafts were per account. Read once, then removed.
+const LEGACY_DRAFT_KEY = "disteleplus-draft";
 const STORE_NAMESPACE = "disteleplus_";
 const PREFERRED_MODE_KEY = "preferred_mode";
 const FULL_PAGE = "FULL_PAGE";
@@ -461,11 +465,7 @@ export default class DisteleplusService extends Service {
 
   constructor(owner?: Owner) {
     super(owner);
-    try {
-      this.draft = window.localStorage.getItem(DRAFT_KEY) || "";
-    } catch {
-      this.draft = "";
-    }
+    this.draft = this.loadDraft();
     this.drawerSize = {
       width: Math.max(
         this.store.getObject("width") || DEFAULT_SIZE.width,
@@ -476,6 +476,32 @@ export default class DisteleplusService extends Service {
         MIN_HEIGHT
       ),
     };
+  }
+
+  get draftKey(): string {
+    return `${DRAFT_KEY_PREFIX}${this.currentUser?.id ?? "anon"}`;
+  }
+
+  // This account's draft. The one saved before drafts were per account
+  // goes to whoever is signed in first, once.
+  loadDraft(): string {
+    try {
+      const storage = window.localStorage;
+      const draft = storage.getItem(this.draftKey);
+      if (draft) {
+        return draft;
+      }
+      const legacy = storage.getItem(LEGACY_DRAFT_KEY);
+      if (legacy === null || !this.currentUser) {
+        return "";
+      }
+      storage.removeItem(LEGACY_DRAFT_KEY);
+      storage.setItem(this.draftKey, legacy);
+      return legacy;
+    } catch {
+      // Storage may be unavailable; the in-memory draft still works.
+      return "";
+    }
   }
 
   // ── drawer / full page ────────────────────────────────────────────────────
@@ -549,9 +575,9 @@ export default class DisteleplusService extends Service {
     this.draft = value || "";
     try {
       if (this.draft) {
-        window.localStorage.setItem(DRAFT_KEY, this.draft);
+        window.localStorage.setItem(this.draftKey, this.draft);
       } else {
-        window.localStorage.removeItem(DRAFT_KEY);
+        window.localStorage.removeItem(this.draftKey);
       }
     } catch {
       // Storage may be unavailable; the in-memory draft still works.

@@ -11,6 +11,7 @@
 | [Dislike](features/dislike.md) | Likes that don't count in chosen categories |
 | [Disteleplus](features/disteleplus.md) | A staff chat room mirrored with Telegram |
 | [REQ-PM](features/reqpm.md) | Exchange contact details instead of private messages |
+| [Dual login](features/dual-login.md) | Two paired accounts signed in at once in one browser |
 | [Mod elections](features/mod-elections.md) | The forum elects its moderators by ranked vote |
 | [Badges](features/badges.md) | Badges for voting, running, REQ-PM, selling, Dumbcourse and pop-ups |
 | [Dumbcourse](features/dumbcourse.md) | The forum for flip phones and old browsers |

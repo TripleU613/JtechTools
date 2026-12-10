@@ -324,3 +324,25 @@ Discourse::Application.routes.append do
 
   get "/subdomains" => "discourse_member_subdomains/subdomains#page"
 end
+
+# ── Dual login ─────────────────────────────────────────────────────────────
+Discourse::Application.routes.append do
+  scope "/jtech-dual-login",
+        module: "discourse_dual_login",
+        as: :dual_login,
+        defaults: {
+          format: :json,
+        } do
+    post "/link" => "link#create"
+    delete "/link" => "accounts#unlink"
+    post "/switch" => "accounts#switch"
+
+    # The admin tab's data. Not under /admin/plugins/jtech-tools/, whose GETs
+    # are the Ember tab catch-all.
+    scope "/admin", constraints: AdminConstraint.new do
+      get "/" => "admin#index"
+      post "/grants" => "admin#create"
+      delete "/grants/:id" => "admin#destroy", :constraints => { id: /\d+/ }
+    end
+  end
+end
