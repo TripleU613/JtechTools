@@ -259,6 +259,10 @@ en:
     gtscribe_locale: Spoken language sent to the relay (for example, en_US,
       he_IL, or es_ES). Leave blank to use the relay's default.
 
+    gtscribe_clean: Leave stutters ("the the"), restarts and fillers ("you know",
+      "I mean") out of the dictated text. Off by default, so members get
+      every word they said.
+
     gtscribe_button_icon: Font Awesome icon name for the dictation button.
       Defaults to microphone-lines so it is distinct from the JTech theme's
       plain microphone voice-message button.

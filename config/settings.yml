@@ -2034,6 +2034,11 @@ jtech_gtscribe:
     client: true
     depends_on:
       - "gtscribe_enabled"
+  gtscribe_clean:
+    default: false
+    client: true
+    depends_on:
+      - "gtscribe_enabled"
   gtscribe_button_icon:
     default: "microphone-lines"
     client: true

@@ -836,6 +836,7 @@ ${text}</textarea
       url: cfg.url,
       locale: cfg.locale || undefined,
       pass: cfg.pass,
+      clean: cfg.clean,
       onPartial: replace,
       onError: (msg) => {
         activeDictation = null;

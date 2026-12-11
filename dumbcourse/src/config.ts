@@ -90,7 +90,12 @@ export interface BootSettings {
   topicPostersVisibility: string;
   onlineGlowEnabled: boolean;
   languagetoolEnabled: boolean;
-  gtscribe: { url: string; locale: string; pass?: string } | null;
+  gtscribe: {
+    url: string;
+    locale: string;
+    pass?: string;
+    clean?: boolean;
+  } | null;
   pushEnabled: boolean;
   customEmojis: Record<string, string>;
   // Emoji image URL with EMOJINAME as the placeholder.
