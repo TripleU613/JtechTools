@@ -229,6 +229,7 @@ module DiscourseDumbcourse
             {
               url: gtscribe_relay,
               locale: SiteSetting.gtscribe_locale.to_s.strip,
+              clean: SiteSetting.gtscribe_clean || nil,
               pass:
                 DiscourseGtscribe.pass(
                   user: current_user,

@@ -351,6 +351,14 @@ RSpec.describe "Dumbcourse app page" do
       )
     end
 
+    it "asks the relay to leave out stutters and fillers when the forum turns that on" do
+      SiteSetting.gtscribe_clean = true
+      sign_in(user)
+      get "/dumb/"
+
+      expect(boot_data["gtscribe"]["clean"]).to eq(true)
+    end
+
     it "gives the reader a pass for the relay when the forum shares a secret with it" do
       SiteSetting.gtscribe_pass_secret = "a secret shared with the relay"
       sign_in(user)

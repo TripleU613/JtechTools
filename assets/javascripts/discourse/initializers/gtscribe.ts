@@ -17,6 +17,7 @@ interface GtscribeSiteSettings {
   gtscribe_relay_url?: string;
   gtscribe_allowed_groups?: string;
   gtscribe_locale?: string;
+  gtscribe_clean?: boolean;
   gtscribe_button_icon?: string;
 }
 
@@ -215,6 +216,7 @@ export default {
                 onPartial: replace,
                 locale,
                 pass: await memberPass(),
+                clean: siteSettings.gtscribe_clean,
               });
               session = { dictation, commit: replace };
               setListening(true);
