@@ -87,9 +87,7 @@ RSpec.describe "Ads in the welcome area" do
 
     page.refresh
 
-    within(".jt-lines") do
-      expect(page).to have_no_css(".jt-lines__thumbs")
-    end
+    within(".jt-lines") { expect(page).to have_no_css(".jt-lines__thumbs") }
   end
 
   it "shows an admin a preview of a draft, and nobody else" do

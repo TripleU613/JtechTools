@@ -38,7 +38,7 @@ module DiscourseModCategories
 
     # The category comes back unchanged, as core's does when there's
     # nothing to change: PostRevisor refuses the edit on nil.
-    def sync_category_description(category = nil)
+    def sync_category_description(category = nil, **)
       return super unless DiscourseModCategories::Whisper.whisper?(self)
       category || ::Category.find_by(topic_id: topic_id)
     end
