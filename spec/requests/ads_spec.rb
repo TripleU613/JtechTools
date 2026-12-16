@@ -85,20 +85,26 @@ RSpec.describe "Ads in the welcome area" do
       expect(response.status).to eq(403)
     end
 
-    it "sets, changes and takes back a member's thumb, one per member and ad" do
+    it "records a member's thumb once and refuses changes or removals" do
       sign_in(member)
 
       put "/jtech-lines/#{key}.json", params: { value: 1 }
+      expect(response.status).to eq(200)
       expect(response.parsed_body).to eq({ "v" => 1 })
+
       put "/jtech-lines/#{key}.json", params: { value: -1 }
+      expect(response.status).to eq(409)
+      expect(response.parsed_body).to eq({ "v" => 1 })
       expect(DiscourseJtechAds::Vote.where(ad_key: key).pluck(:user_id, :value)).to eq(
-        [[member.id, -1]],
+        [[member.id, 1]],
       )
-      expect(lines["items"].find { it["k"] == key }["v"]).to eq(-1)
+      expect(lines["items"].find { it["k"] == key }["v"]).to eq(1)
 
       put "/jtech-lines/#{key}.json", params: { value: 0 }
-      expect(response.parsed_body).to eq({ "v" => nil })
-      expect(DiscourseJtechAds::Vote.count).to eq(0)
+      expect(response.status).to eq(400)
+      expect(DiscourseJtechAds::Vote.where(ad_key: key).pluck(:user_id, :value)).to eq(
+        [[member.id, 1]],
+      )
     end
 
     it "only takes thumbs on an ad the member can see" do
@@ -124,6 +130,8 @@ RSpec.describe "Ads in the welcome area" do
       sign_in(member)
       put "/jtech-lines/#{key}.json", params: { value: 5 }
       expect(response.status).to eq(400)
+      put "/jtech-lines/#{key}.json", params: { value: 0 }
+      expect(response.status).to eq(400)
     end
 
     it "shows nobody counts on the ads, and admins who gave which thumb" do
@@ -137,6 +145,7 @@ RSpec.describe "Ads in the welcome area" do
 
       sign_in(member)
       put "/jtech-lines/#{key}.json", params: { value: 1 }
+      expect(response.status).to eq(409)
       expect(response.parsed_body).to eq({ "v" => 1 })
       get "/jtech-lines/votes.json"
       expect(response.status).to eq(403)

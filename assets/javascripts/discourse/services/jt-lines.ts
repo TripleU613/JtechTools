@@ -40,6 +40,8 @@ export interface JtShown {
 // How long the outgoing ad stays mounted during a swap (lines.scss times
 // its transition inside this)
 const SWAP_MS = 1100;
+// How long the thumbs play their exit motion after a click before unmounting
+const THUMB_EXIT_MS = 520;
 
 export interface JtLines {
   label: string;
@@ -83,6 +85,7 @@ export default class JtLinesService extends Service {
   // line in the fallback place instead
   @tracked hidden = false;
   @tracked votes: Record<string, number | null> = {};
+  @tracked fadingVotes: Record<string, -1 | 1> = {};
   // The welcome's time is up and the ads have slid in
   @tracked introOver = false;
   // An admin's preview (?jl_preview=…): this one ad only, for them only
@@ -106,11 +109,20 @@ export default class JtLinesService extends Service {
   #introPlanned: boolean | null = null;
   #introTimer: ReturnType<typeof setTimeout> | null = null;
   #leaveTimer: ReturnType<typeof setTimeout> | undefined;
+  #fadeTimers = new Map<string, ReturnType<typeof setTimeout>>();
   @tracked _pendingVotes = new Set<string>();
 
   constructor(owner: Owner) {
     super(owner);
     this.#loadPreview();
+  }
+
+  willDestroy() {
+    for (const timer of this.#fadeTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.#fadeTimers.clear();
+    super.willDestroy();
   }
 
   get data(): JtLines | null {
@@ -207,7 +219,11 @@ export default class JtLinesService extends Service {
   }
 
   canVoteOn(line: JtLine): boolean {
-    return this.canVote && !line.o && !line.preview;
+    return this.canVote && !line.o && !line.preview && this.vote(line) === null;
+  }
+
+  fadingVote(line: JtLine): -1 | 1 | null {
+    return this.fadingVotes[line.k] ?? null;
   }
 
   isVotePending(line: JtLine): boolean {
@@ -215,17 +231,17 @@ export default class JtLinesService extends Service {
   }
 
   voteFeedback(line: JtLine): string {
-    if (this.isVotePending(line)) {
-      return i18n("jt_lines.vote_saving");
+    if (!(line.k in this.votes)) {
+      return "";
     }
 
-    switch (this.vote(line)) {
+    switch (this.votes[line.k]) {
       case 1:
         return i18n("jt_lines.vote_liked");
       case -1:
         return i18n("jt_lines.vote_disliked");
       default:
-        return line.k in this.votes ? i18n("jt_lines.vote_removed") : "";
+        return "";
     }
   }
 
@@ -321,18 +337,59 @@ export default class JtLinesService extends Service {
       return;
     }
 
-    const next = this.vote(line) === value ? 0 : value;
+    this.votes = { ...this.votes, [line.k]: value };
+    if (!reducedMotion()) {
+      const priorTimer = this.#fadeTimers.get(line.k);
+      if (priorTimer) {
+        clearTimeout(priorTimer);
+      }
+      this.fadingVotes = { ...this.fadingVotes, [line.k]: value };
+      this.#fadeTimers.set(
+        line.k,
+        setTimeout(() => {
+          this.#fadeTimers.delete(line.k);
+          const nextFading = { ...this.fadingVotes };
+          delete nextFading[line.k];
+          this.fadingVotes = nextFading;
+        }, THUMB_EXIT_MS)
+      );
+    }
+
     this._pendingVotes = new Set(this._pendingVotes).add(line.k);
     try {
       const result: { v: -1 | 1 | null } = await ajax(
         `/jtech-lines/${line.k}`,
         {
           type: "PUT",
-          data: { value: next },
+          data: { value },
         }
       );
-      this.votes = { ...this.votes, [line.k]: result.v ?? null };
+      this.votes = { ...this.votes, [line.k]: result.v ?? value };
     } catch (error) {
+      const xhr = (
+        error as { jqXHR?: { status?: number; responseJSON?: { v?: -1 | 1 } } }
+      )?.jqXHR;
+      if (xhr?.status === 409) {
+        this.votes = {
+          ...this.votes,
+          [line.k]: xhr.responseJSON?.v ?? value,
+        };
+        return;
+      }
+
+      const timer = this.#fadeTimers.get(line.k);
+      if (timer) {
+        clearTimeout(timer);
+        this.#fadeTimers.delete(line.k);
+      }
+      const nextFading = { ...this.fadingVotes };
+      delete nextFading[line.k];
+      this.fadingVotes = nextFading;
+
+      const nextVotes = { ...this.votes };
+      delete nextVotes[line.k];
+      this.votes = nextVotes;
+
       popupAjaxError(error);
     } finally {
       const pending = new Set(this._pendingVotes);

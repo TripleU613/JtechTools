@@ -102,7 +102,7 @@ A preview shows one ad in the real space, to the admin who opens it, for an hour
 
 ## Thumbs
 
-Logged-in members get a thumbs up and down on each ad; pressing the same one again takes it back. One per member per ad, rate-limited. Staff see each ad's counts next to the thumbs on the site. Visitors don't get thumbs.
+Logged-in members get a subtle thumbs up and down on each unvoted ad; once clicked, the vote is final and the thumbs disappear for that ad. One per member per ad, rate-limited. Staff see each ad's counts next to the thumbs on the site. Visitors don't get thumbs.
 
 ## For agents (MCP)
 
@@ -134,7 +134,7 @@ The variables come from core's colour scheme (`--primary`, `--primary-medium`, `
 }
 ```
 
-The card is `.jt-lines` → `.jl-card` (one per ad) with `.jt-lines__label`, the ad's content, `.jt-lines__thumbs` / `.jt-lines__thumb` (`[aria-pressed="true"]` when chosen) and `.jt-lines__tally` (staff).
+The card is `.jt-lines` → `.jl-card` (one per ad) with `.jt-lines__label`, the ad's content, `.jt-lines__thumbs` / `.jt-lines__thumb` (shown only until the member votes) and `.jt-lines__tally` (staff).
 
 A theme that wants to carry the ads itself (as the JTech hero does) looks up the `jt-lines` service and, in an api-initializer (before anything renders), calls `hostInTheme()`; the plain card then stays out. The service gives `stage` (`"welcome"` or `"ads"`), `line`, `card` (the component that draws one ad, so it looks the same everywhere), `startIntro()`, `rotate(element)` and `watch(element)` (each returns its cleanup). See `themes/jtech/javascripts/discourse/api-initializers/jt-lines.ts` and `components/jt-hero.gts`.
 

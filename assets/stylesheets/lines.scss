@@ -228,66 +228,142 @@
   border-radius: 999px;
 }
 
-// A small pill, so the thumbs are easy to find on any ad, light or dark
+// Announced to assistive tech without showing visible status text on the card.
+// Named .jt-lines__sr so jt-lines-fallback.gts copies it into the shadow root.
+.jt-lines__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+// Quiet ghost capsule: stays faint until hovered or focused, and vanishes
+// once clicked (one-shot feedback)
 .jt-lines__thumbs {
   position: absolute;
   z-index: 2;
-  right: 0.6rem;
-  bottom: 0.5rem;
+  right: 0.65rem;
+  bottom: 0.55rem;
   display: flex;
   align-items: center;
-  gap: 0.125rem;
-  padding: 0.125rem;
-  background: color-mix(in srgb, var(--secondary) 82%, transparent);
-  border: 1px solid var(--jl-border);
+  gap: 0.1rem;
+  padding: 0.1rem;
+  background: color-mix(in srgb, var(--secondary) 24%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid color-mix(in srgb, var(--jl-border) 45%, transparent);
   border-radius: 999px;
+  opacity: 0.42;
+  transition:
+    opacity 0.22s ease,
+    background 0.22s ease,
+    border-color 0.22s ease;
+
+  &:hover,
+  &:focus-within {
+    background: color-mix(in srgb, var(--secondary) 55%, transparent);
+    border-color: var(--jl-border);
+    opacity: 0.96;
+  }
 }
 
-// Stronger than the theme's flat-button rules (which colour the icon and
-// keep the background clear), so the chosen thumb really shows
+@media (hover: none) {
+  .jt-lines__thumbs {
+    opacity: 0.55;
+  }
+}
+
 .jt-lines__thumbs .jt-lines__thumb.btn-flat {
   min-height: 0;
-  padding: 0.35em 0.55em;
-  color: var(--jl-fg);
+  padding: 0.3em 0.45em;
+  font-size: 0.78rem;
+  line-height: 1;
+  color: var(--jl-muted);
+  background: transparent;
   border-radius: 999px;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease,
+    opacity 0.14s ease,
+    transform 0.14s ease;
 
   &:hover,
   &:focus-visible {
     color: var(--jl-fg);
-    background: var(--jl-raised);
+    background: color-mix(in srgb, var(--jl-fg) 10%, transparent);
   }
 
-  // the theme colours a button's icon itself; here it follows the button,
-  // so the chosen state shows
   .d-icon {
+    font-size: 0.95em;
     color: inherit;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  &[aria-pressed="true"] {
-    color: var(--jl-accent-fg);
-    background: var(--jl-accent);
-    animation: jl-thumb-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  &.jt-lines__thumb--up:hover .d-icon,
+  &.jt-lines__thumb--up:focus-visible .d-icon {
+    transform: translateY(-1px) rotate(-8deg) scale(1.06);
+  }
 
-    &:hover,
-    &:focus-visible {
-      color: var(--jl-accent-fg);
-      background: var(--jl-accent);
+  &.jt-lines__thumb--down:hover .d-icon,
+  &.jt-lines__thumb--down:focus-visible .d-icon {
+    transform: translateY(1px) rotate(8deg) scale(1.06);
+  }
+}
+
+.jt-lines__thumbs--gone {
+  pointer-events: none;
+  opacity: 1;
+  animation: jl-thumbs-vanish 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+
+  .jt-lines__thumb.btn-flat[aria-pressed="false"] {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+
+  .jt-lines__thumb.btn-flat[aria-pressed="true"] {
+    animation: jl-thumb-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    &.jt-lines__thumb--up {
+      color: var(--success, var(--jl-fg));
+      background: color-mix(
+        in srgb,
+        var(--success, var(--jl-fg)) 16%,
+        transparent
+      );
+    }
+
+    &.jt-lines__thumb--down {
+      color: var(--danger, var(--jl-fg));
+      background: color-mix(
+        in srgb,
+        var(--danger, var(--jl-fg)) 14%,
+        transparent
+      );
     }
   }
 }
 
 @keyframes jl-thumb-pop {
   40% {
-    scale: 1.25;
+    transform: scale(1.22);
   }
 }
 
-.jt-lines__vote-status:not(:empty) {
-  padding: 0.2em 0.5em;
-  border-radius: var(--jl-radius);
-  background: var(--jl-raised);
-  color: var(--jl-fg);
-  font-size: var(--font-down-1);
+@keyframes jl-thumbs-vanish {
+  0%,
+  35% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.92);
+  }
 }
 
 // ── The kit ────────────────────────────────────────────────────
@@ -570,19 +646,24 @@
   }
 
   .jt-lines__thumbs {
-    top: 0.4rem;
-    right: 3.3rem;
+    top: 0.52rem;
+    right: 3.15rem;
     bottom: auto;
-    gap: 0;
+    gap: 0.05rem;
+    padding: 0.08rem;
 
     .jt-lines__thumb.btn-flat {
-      padding: 0.35em 0.45em;
+      padding: 0.28em 0.38em;
     }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jt-lines__thumbs .jt-lines__thumb.btn-flat[aria-pressed="true"],
+  .jt-lines__thumbs,
+  .jt-lines__thumbs--gone,
+  .jt-lines__thumbs .jt-lines__thumb.btn-flat,
+  .jt-lines__thumbs .jt-lines__thumb.btn-flat .d-icon,
+  .jt-lines__thumbs--gone .jt-lines__thumb.btn-flat[aria-pressed="true"],
   .jl-card,
   .jl-card--in,
   .jl-card--out,
@@ -590,6 +671,7 @@
   .jl-pulse,
   .jl-marquee > * {
     animation: none;
+    transition: none;
   }
 }
 
