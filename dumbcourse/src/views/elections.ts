@@ -6,7 +6,7 @@
 import { del, errorMessage, get, post, put } from "../api.ts";
 import { dateTime, plural, timeAgo, truncate } from "../format.ts";
 import { html, type SafeHtml } from "../html.ts";
-import { focusContent } from "../nav.ts";
+import { focusByKey, focusContent } from "../nav.ts";
 import { href, type RouteContext } from "../router.ts";
 import { avatar } from "../site.ts";
 import { icon } from "../ui/icons.ts";
@@ -511,7 +511,7 @@ function ballot(s: Screen, page: Page, e: Election, me: Me): void {
     s.softkeys({
       right: dirty && ranking.length ? { label: "Save", run: save } : null,
     });
-    focusContent(focusId ? '[data-key="b' + focusId + '"]' : undefined);
+    if (!focusId || !focusByKey("b" + focusId)) focusContent();
   };
 
   const change = (next: number[], id: number) => {
