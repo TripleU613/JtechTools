@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module DiscourseJtechAds
-  # A member's thumbs up or down on an ad they can see. value 1 or -1 sets
-  # it; 0 takes it back.
+  # A member's thumbs up or down on an ad they can see; one vote per member
+  # and ad, final once cast.
   class VotesController < ::ApplicationController
     requires_plugin "jtech-tools"
 
@@ -17,28 +17,22 @@ module DiscourseJtechAds
       raise Discourse::NotFound if ad.nil? || ad.house
 
       value = params.require(:value).to_i
-      raise Discourse::InvalidParameters.new(:value) if [0, *VOTE_VALUES].exclude?(value)
+      raise Discourse::InvalidParameters.new(:value) if VOTE_VALUES.exclude?(value)
 
       RateLimiter.new(current_user, "jtech-ad-vote", 30, 1.minute).performed!
 
-      if value.zero?
-        Vote.where(user_id: current_user.id, ad_key: key).delete_all
-      else
-        Vote.upsert(
-          {
-            user_id: current_user.id,
-            ad_key: key,
-            value: value,
-            updated_at: Time.zone.now,
-            created_at: Time.zone.now,
-          },
-          unique_by: %i[user_id ad_key],
-          update_only: %i[value],
-        )
+      existing = Vote.find_by(user_id: current_user.id, ad_key: key)
+      return render json: { v: existing.value }, status: :conflict if existing
+
+      begin
+        Vote.create!(user_id: current_user.id, ad_key: key, value: value)
+      rescue ActiveRecord::RecordNotUnique
+        existing = Vote.find_by!(user_id: current_user.id, ad_key: key)
+        return render json: { v: existing.value }, status: :conflict
       end
 
       # No counts here, for anyone: admins see them on the Ads tab
-      render json: { v: value.zero? ? nil : value }
+      render json: { v: value }
     end
   end
 end

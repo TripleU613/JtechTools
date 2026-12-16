@@ -140,8 +140,12 @@ export default class JtLine extends Component<JtLineSignature> {
     };
   });
 
-  get vote() {
+  get vote(): number | null {
     return this.lines.vote(this.args.line);
+  }
+
+  get fadingVote(): -1 | 1 | null {
+    return this.lines.fadingVote(this.args.line);
   }
 
   get votePending(): boolean {
@@ -163,7 +167,19 @@ export default class JtLine extends Component<JtLineSignature> {
   }
 
   get showThumbs(): boolean {
-    return this.lines.canVoteOn(this.args.line) && this.args.state !== "out";
+    return (
+      (this.lines.canVoteOn(this.args.line) || this.fadingVote !== null) &&
+      this.args.state !== "out"
+    );
+  }
+
+  get showVoteStatus(): boolean {
+    return (
+      this.lines.canVote &&
+      !this.args.line.o &&
+      !this.args.line.preview &&
+      this.args.state !== "out"
+    );
   }
 
   get showLabel(): boolean {
@@ -247,26 +263,38 @@ export default class JtLine extends Component<JtLineSignature> {
           {{/if}}
         </div>
       {{/if}}
+      {{#if this.showVoteStatus}}
+        <span class="jt-lines__sr" role="status">{{this.voteFeedback}}</span>
+      {{/if}}
       {{#if this.showThumbs}}
-        <div class="jt-lines__thumbs">
-          <span
-            class="jt-lines__vote-status"
-            role="status"
-          >{{this.voteFeedback}}</span>
+        <div
+          class="jt-lines__thumbs{{if
+              this.fadingVote
+              ' jt-lines__thumbs--gone'
+            }}"
+        >
           <button
-            aria-disabled={{if this.votePending "true" "false"}}
+            aria-disabled={{if
+              (or this.votePending this.fadingVote)
+              "true"
+              "false"
+            }}
             aria-label={{i18n "jt_lines.up"}}
-            aria-pressed={{if (eq this.vote 1) "true" "false"}}
-            class="btn-flat no-text jt-lines__thumb"
+            aria-pressed={{if (eq this.fadingVote 1) "true" "false"}}
+            class="btn-flat no-text jt-lines__thumb jt-lines__thumb--up"
             title={{i18n "jt_lines.up"}}
             type="button"
             {{on "click" (fn this.lines.setVote @line 1)}}
           >{{icon "thumbs-up"}}</button>
           <button
-            aria-disabled={{if this.votePending "true" "false"}}
+            aria-disabled={{if
+              (or this.votePending this.fadingVote)
+              "true"
+              "false"
+            }}
             aria-label={{i18n "jt_lines.down"}}
-            aria-pressed={{if (eq this.vote -1) "true" "false"}}
-            class="btn-flat no-text jt-lines__thumb"
+            aria-pressed={{if (eq this.fadingVote -1) "true" "false"}}
+            class="btn-flat no-text jt-lines__thumb jt-lines__thumb--down"
             title={{i18n "jt_lines.down"}}
             type="button"
             {{on "click" (fn this.lines.setVote @line -1)}}
@@ -279,4 +307,8 @@ export default class JtLine extends Component<JtLineSignature> {
 
 function eq(a: unknown, b: unknown): boolean {
   return a === b;
+}
+
+function or(a: unknown, b: unknown): boolean {
+  return Boolean(a || b);
 }

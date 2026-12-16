@@ -224,12 +224,14 @@ RSpec.describe "Mod elections" do
     resize_window(width: 240, height: 320) do
       visit "/dumb/elections"
       expect(page).to have_css("button.row[data-act='cand']", count: 3)
+      expect(page).to have_css("#app :focus")
       { dovid => "1", chaim => "2", moderator => "1" }.each do |user, key|
-        page.execute_script(
-          "document.querySelector(\"[data-id='#{candidate_for(user).id}']\").focus()",
-        )
+        id = candidate_for(user).id
+        page.execute_script("document.querySelector(\"[data-id='#{id}']\").focus()")
+        expect(page).to have_css("[data-id='#{id}']:focus")
         page.send_keys(key)
-        sleep 0.1
+        expect(page).to have_css("[data-id='#{id}'] > .pill", text: key, exact_text: true)
+        expect(page).to have_css("[data-id='#{id}']:focus")
       end
       shot("07_dumbcourse_ranked")
       find("[data-act='save']").click
