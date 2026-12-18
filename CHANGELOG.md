@@ -174,6 +174,7 @@ What changed for forums running Jtech Tools. Newest first.
 
 **Fixed**
 
+- JTech theme: collapsible sections (`[details]`) keep their chevron aligned beside the title and unclipped after Discourse's details stylesheet moved `summary::before` to absolute positioning with a triangle `clip-path`.
 - Live plugin boot guard: prevent Discourse's bundled `live` plugin from crashing Ember at boot when `live_enabled` is on and `chat_enabled` is off (its `live-keyboard-shortcuts` initializer declares `after: ["inject-objects", "chat-keyboard-shortcuts"]`, which fails topsort when Chat isn't loaded).
 - JTech theme: scrolling down a long topic in Safari no longer bounces back near the end of loaded posts or jumps past a newly loaded batch ([#430](https://github.com/TripleU613/JtechTools/issues/430)).
 - JTech theme: a topic nobody has answered yet no longer offers Summarize for its one post, and its view count and "No replies yet" read as one quiet caption under the post instead of a ruled band.

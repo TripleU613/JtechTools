@@ -432,8 +432,12 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
         const details = post.querySelector("details");
         const quote = post.querySelector("aside.quote blockquote");
         const onebox = post.querySelector("aside.onebox");
+        const marker = getComputedStyle(details.querySelector("summary"), "::before");
         return {
-          marker: getComputedStyle(details.querySelector("summary"), "::before").content,
+          marker: marker.content,
+          markerPosition: marker.position,
+          markerClip: marker.clipPath,
+          markerTranslate: marker.translate,
           details: getComputedStyle(details).borderTopWidth,
           quoteBar: getComputedStyle(quote).borderLeftWidth,
           ring: getComputedStyle(onebox).boxShadow,
@@ -443,6 +447,9 @@ RSpec.describe "JTech theme", if: ENV["JTECH_THEME_SPECS"].present? do
     JS
     expect(looks).to eq(
       "marker" => '""',
+      "markerPosition" => "static",
+      "markerClip" => "none",
+      "markerTranslate" => "none",
       "details" => "1px",
       "quoteBar" => "0px",
       "ring" => "none",
