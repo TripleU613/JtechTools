@@ -36,11 +36,21 @@ $jt-block-pad: 0.9rem;
     padding: 0.6rem $jt-block-pad;
     font-weight: 500;
     color: var(--jt-text);
+    list-style: none;
     border-radius: calc(var(--jt-radius-md) - 1px);
     transition: background-color var(--jt-motion);
 
     &::before {
       content: "";
+
+      // Core's discourse-details mixin positions ::before absolutely at the
+      // top-left with translate and a triangle clip-path; keep our chevron
+      // in the summary's flex row and unclipped.
+      position: static;
+      inset: auto;
+      translate: none;
+      aspect-ratio: auto;
+      clip-path: none;
       flex: none;
       width: 1em;
       height: 1lh; // the chevron sits on a long summary's first line
@@ -54,8 +64,9 @@ $jt-block-pad: 0.9rem;
     }
 
     // A right-to-left section (Hebrew, in either interface) points its
-    // chevron the other way, towards its text
+    // chevron the other way, towards its text (override core's rotate: 180deg)
     &:dir(rtl)::before {
+      rotate: 0deg;
       scale: -1 1;
     }
 
